@@ -45,15 +45,19 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as root:
    except Exception as e:report.setdefault('captureErrors',[]).append(str(e))
    return raw
   page.recv=capture;s.command(page,'Runtime.enable');s.command(page,'Log.enable')
-  wait(lambda:s.evaluate(page,"!!document.querySelector('video')"),90)
-  check(s.evaluate(page,"typeof window.__sonectVideoNative==='undefined'"),'No public native video bridge on YouTube')
-  wait(lambda:s.evaluate(page,"performance.getEntriesByName('sonect.video.runtime.enabled').length>0"),30)
-  check(True,'Native VOT initialization reads the enabled profile preferences')
-  player=wait(lambda:s.evaluate(page,"window.ytInitialPlayerResponse?.playabilityStatus"),30)
-  blocked=player.get('status')=='LOGIN_REQUIRED' and bool(re.search(r'not a bot|не бот',player.get('reason',''),re.I))
+  target=wait(lambda:s.evaluate(page,"location.origin==='https://www.google.com'&&location.pathname==='/sorry/index'?'challenge':document.querySelector('video')?'player':null"),90)
+  if target=='challenge':
+   player={'status':'LOGIN_REQUIRED','reason':'Google unusual traffic challenge'}
+   blocked=True
+  else:
+   check(s.evaluate(page,"typeof window.__sonectVideoNative==='undefined'"),'No public native video bridge on YouTube')
+   wait(lambda:s.evaluate(page,"performance.getEntriesByName('sonect.video.runtime.enabled').length>0"),30)
+   check(True,'Native VOT initialization reads the enabled profile preferences')
+   player=wait(lambda:s.evaluate(page,"window.ytInitialPlayerResponse?.playabilityStatus"),30)
+   blocked=player.get('status')=='LOGIN_REQUIRED' and bool(re.search(r'not a bot|не бот',player.get('reason',''),re.I))
   if blocked:
    report['liveYouTube']={'verified':False,'externalServiceRejection':True,'status':player.get('status'),'reason':player.get('reason')}
-   print('LIVE_YOUTUBE_UNVERIFIED: YouTube requires account sign-in to confirm this runner is not a bot',flush=True);photo('youtube-service-rejection')
+   print('LIVE_YOUTUBE_UNVERIFIED:',player.get('reason'),flush=True);photo('youtube-service-rejection')
   else:
    wait(lambda:deep('.vot-translate-button'),90);check(True,'VOT controls appear on the live YouTube player')
    rect=s.evaluate(page,"(()=>{const r=document.querySelector('video').getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+30}})()");s.command(page,'Input.dispatchMouseEvent',dict(type='mouseMoved',**rect));time.sleep(.5)

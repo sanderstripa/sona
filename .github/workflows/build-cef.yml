@@ -662,6 +662,11 @@ jobs:
           Windows-сборка из ветки cef-chromium-import.
           Исходный коммит: $env:GITHUB_SHA
           "@ | Set-Content (Join-Path $PWD 'artifacts/cef-preview-release.md') -Encoding utf8
+          $videoReport = Get-Content -LiteralPath 'artifacts/video-translation/video-evidence.json' -Raw | ConvertFrom-Json
+          if ($videoReport.liveYouTube.externalServiceRejection) {
+            'YouTube потребовал подтверждение от Windows-раннера. Перевод проверен на локальном видео, проверка воспроизведения на YouTube не завершена.' |
+              Add-Content -LiteralPath 'artifacts/cef-preview-release.md' -Encoding utf8
+          }
 
       - name: Verify the preview installer version in its native window
         if: github.ref == 'refs/heads/cef-chromium-import' && !inputs.native_only && (github.event_name == 'push' || inputs.publish)
