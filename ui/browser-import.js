@@ -1,7 +1,7 @@
 (() => {
   'use strict';
   const names={bookmarks:['Закладки и папки','Bookmarks and folders'],history:['История посещений','Browsing history'],passwords:['Сохранённые пароли','Saved passwords'],autofill:['Автозаполнение','Autofill'],tabs:['Открытые вкладки','Open tabs'],favicons:['Значки сайтов','Favicons'],preferences:['Настройки браузера','Browser preferences'],other:['Другие данные','Other data']};
-  async function open({ui=window.souluSettings,api=window.browserShell,sourceHint='',currentProfileOnly=false}={}) {
+  async function open({ui=window.sonectSettings,api=window.browserShell,sourceHint='',currentProfileOnly=false}={}) {
     const {t,el,button,dialog}=ui;
     const call=(action,payload)=>api.browserImport(action,payload);
     const state=await api.getState();
@@ -49,7 +49,7 @@
     }
     function targetChoices(){
       const choices=targets.map(p=>({id:p.id,text:p.name+(p.id===activeTarget?label(' · текущий',' · current'):'')}));
-      if(!currentProfileOnly)choices.push({id:'__new__',text:label('+ Новый профиль Sona Preview','+ New Sona Preview profile'),separator:true});
+      if(!currentProfileOnly)choices.push({id:'__new__',text:label('+ Новый профиль Sonect','+ New Sonect profile'),separator:true});
       to.setOptions(choices);
     }
     function sourceChoices(){from.setOptions([...sourceOptions,...extraSources,{id:'__html__',text:label('HTML-файл с закладками…','Bookmarks HTML file…'),separator:true},{id:'__tabs_html__',text:label('HTML-файл с вкладками…','Open tabs HTML file…')},{id:'__csv__',text:label('CSV-файл с паролями…','Passwords CSV file…')},{id:'__portable__',text:label('Другая папка профиля…','Other profile folder…')},{id:'__refresh__',text:label('Обновить список браузеров','Refresh browser list')}]);}
@@ -130,7 +130,7 @@
       const selected=source,chosen=Object.fromEntries([...checks].map(([key,c])=>[key,c.checked&&!c.disabled]));
       const approved=consent.checked;let destination=to.value;
       if(destination==='__new__'){
-        phase='creating';box.dataset.importState=phase;execution.hidden=false;execution.textContent=label('Создаём профиль Sona Preview…','Creating a Sona Preview profile…');lock();
+        phase='creating';box.dataset.importState=phase;execution.hidden=false;execution.textContent=label('Создаём профиль Sonect…','Creating a Sonect profile…');lock();
         try{await ui.flush();const profile=await call('createProfile',{name:newName.value.trim()});if(!profile?.id)throw Error(label('Не удалось создать профиль.','Could not create a profile.'));
           if(closed)return;targets.push(profile);targetChoices();to.setValue(profile.id);destination=profile.id;createField.hidden=true;
         }catch(e){if(closed)return;phase='form';box.dataset.importState=phase;execution.hidden=true;error(e);lock();return;}
@@ -194,5 +194,5 @@
     }
     if(!closed)from.toggle.focus();
   }
-  window.souluBrowserImport={open};
+  window.sonectBrowserImport={open};
 })();

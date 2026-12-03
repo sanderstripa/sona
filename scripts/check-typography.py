@@ -37,7 +37,7 @@ for css in (ROOT/'ui').rglob('*.css'):
         values=re.findall(r'(?<![-\w])(?:font(?:-family|-size|-weight|-style)?|line-height|letter-spacing)\s*:[^;}]+',body)
         if not values:continue
         if css.name=='bookmarks-sidebar.css':
-            report['exceptions'].append({'file':str(css.relative_to(ROOT)),'selector':selector,'reason':'Sona Gecko 1.160.43 sidebar typography','values':values});continue
+            report['exceptions'].append({'file':str(css.relative_to(ROOT)),'selector':selector,'reason':'Archived sidebar typography baseline 1.160.43','values':values});continue
 
         if 'reader-article' in selector or selector in ('.reader-meta','.reader-deck'):
             report['exceptions'].append({'file':str(css.relative_to(ROOT)),'selector':selector,'reason':'User-selected Reader article content','values':values});continue
@@ -59,13 +59,13 @@ core=json.loads((ROOT/'installer-core.json').read_text(encoding='utf-8'))
 assert core['repository']=='sanderstripa/connect' and core['path']=='installer-core'
 assert re.fullmatch(r'[0-9a-f]{40}',core['commit'])
 assert not (ROOT/'ui/vpn/assets/Montserrat.ttf').exists()
-dialogs=(ROOT/'cef/soulu/typography_native.cc').read_text(encoding='utf-8')
+dialogs=(ROOT/'cef/sonect/typography_native.cc').read_text(encoding='utf-8')
 assert 'AddFontMemResourceEx' in dialogs and 'RemoveFontMemResourceEx' in dialogs
 assert 'L"Onest Medium"' in dialogs and 'L"Onest SemiBold"' in dialogs
 assert 'typography::onestAscent' in dialogs and 'TA_BASELINE' in dialogs
 for source in ('browser_window.cc','browser_client.cc'):
-    assert 'MessageBoxW(' not in (ROOT/'cef/soulu'/source).read_text(encoding='utf-8')
-    assert not re.search(r'(?<!Typography)TrackPopupMenu\(', (ROOT/'cef/soulu'/source).read_text(encoding='utf-8'))
+    assert 'MessageBoxW(' not in (ROOT/'cef/sonect'/source).read_text(encoding='utf-8')
+    assert not re.search(r'(?<!Typography)TrackPopupMenu\(', (ROOT/'cef/sonect'/source).read_text(encoding='utf-8'))
 report['checks']=['generated outputs current','actual 400/500/600','RU/EN/URL/symbol glyph coverage','bundled OFL attribution','every internal HTML preloads local fonts','all UI CSS uses semantic tokens','Reader article exceptions explicit','no JS-generated legacy text','private native faces without synthetic bold','shared installer pinned; its UI checked by shared suite']
 if len(sys.argv)>1:Path(sys.argv[1]).write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf-8')
 print('PASS:', '; '.join(report['checks']))

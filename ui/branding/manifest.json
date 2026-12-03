@@ -1,6 +1,6 @@
 {
   "revision": 20261114,
-  "source": "ui/branding/sona-master.png",
+  "source": "ui/branding/sonect-master.png",
   "source_sha256": "d93eb7c70d51e2df988dd31329c5baf82e380bd5d9bb52a17e535c570efbd93b",
   "png_sha256": {
     "16": "00ee3342a9b732181473abc07e72cf4e5912a6e7a85505a6b8307c51e3b1d117",
@@ -42,18 +42,18 @@
   "margin": "0px; full optical diameter at every resolution",
   "ico_sha256": "556ec0c08a5090835b5d84d3d3953eb91161a8c3b18ede3980e1fc532faa0e44",
   "aliases": [
-    "sona-icon.png",
-    "sona-icon-new.png",
+    "sonect-icon.png",
+    "sonect-icon-new.png",
     "browser-icon.png",
-    "sona-icon.ico",
-    "sona-app-icon.ico",
-    "sona-installer-icon.ico",
-    "sona-shortcut-icon.ico",
+    "sonect-icon.ico",
+    "sonect-app-icon.ico",
+    "sonect-installer-icon.ico",
+    "sonect-shortcut-icon.ico",
     "browser-icon.ico",
     "browser-app-icon.ico",
-    "sona-app-1.160.24.ico",
-    "sona-app-1.160.29.ico",
-    "sona-app-1.160.31.ico",
-    "sona-app-1.160.32.ico"
+    "sonect-app-1.160.24.ico",
+    "sonect-app-1.160.29.ico",
+    "sonect-app-1.160.31.ico",
+    "sonect-app-1.160.32.ico"
   ]
 }

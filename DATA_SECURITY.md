@@ -43,7 +43,7 @@ only ciphertext and metadata. Corrupt vaults refuse mutation.
 List responses omit encrypted secrets. Reveal/copy require explicit UI actions;
 the settings list masks passwords, hides revealed values after 15 seconds or
 loss of focus, and native clipboard copying clears after 30 seconds only if the
-clipboard sequence is still unchanged and Soulu is running. `origin + username` is the deduplication
+clipboard sequence is still unchanged and Sonect is running. `origin + username` is the deduplication
 key. Import never overwrites an existing record. Explicit manual saves and
 confirmed form-save offers can update it.
 
@@ -100,7 +100,7 @@ deletion wait for import; app shutdown waits for the import task to finish.
 ## Accounts
 
 The standalone Settings Accounts placeholder is replaced by **Sites and
-permissions**; **Profiles** is named **Profiles and data**. No cloud Soulu account,
+permissions**; **Profiles** is named **Profiles and data**. No cloud Sonect account,
 sync backend, discovered-account inventory or telemetry is invented. Existing
 quick links to Google account web pages are ordinary website navigation in the
 active profile, not an account backend or discovery feature.

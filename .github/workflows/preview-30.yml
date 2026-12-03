@@ -1,15 +1,15 @@
-name: Build and release Soulu Preview 30
+name: Build and release Sonect Preview 30
 
 on:
   push:
-    branches: [soulu-preview-30]
+    branches: [sonect-preview-30]
   workflow_dispatch:
 
 permissions:
   contents: write
 
 concurrency:
-  group: soulu-preview-30
+  group: sonect-preview-30
   cancel-in-progress: true
 
 jobs:
@@ -18,7 +18,7 @@ jobs:
     timeout-minutes: 90
     env:
       CEF_VERSION: 154.0.32+g682c378+chromium-154.0.8037.58
-      SOULU_UI_TEST_PORT: 9223
+      SONECT_UI_TEST_PORT: 9223
       PYTHONUTF8: 1
     steps:
       - uses: actions/checkout@v4
@@ -32,7 +32,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - name: Prepare pinned CEF and Soulu
+      - name: Prepare pinned CEF and Sonect
         shell: pwsh
         run: |
           python -m pip install --disable-pip-version-check six websocket-client
@@ -43,76 +43,76 @@ jobs:
           # The upstream ceftests target requires a gmock target missing in this cef-project revision.
           $text = $text.Replace('add_subdirectory(${CEF_ROOT}/tests/ceftests)', '')
           Set-Content $config $text -Encoding utf8
-          Copy-Item -Recurse browser/cef/soulu cef-project/examples/soulu
-          New-Item -ItemType Directory -Force cef-project/examples/soulu/assets/ui,cef-project/examples/soulu/assets/vpn | Out-Null
-          Copy-Item -Recurse browser/ui/* cef-project/examples/soulu/assets/ui/
-          Copy-Item -Recurse browser/vpn/* cef-project/examples/soulu/assets/vpn/
-          Add-Content cef-project/examples/CMakeLists.txt "`nadd_subdirectory(soulu)`n"
+          Copy-Item -Recurse browser/cef/sonect cef-project/examples/sonect
+          New-Item -ItemType Directory -Force cef-project/examples/sonect/assets/ui,cef-project/examples/sonect/assets/vpn | Out-Null
+          Copy-Item -Recurse browser/ui/* cef-project/examples/sonect/assets/ui/
+          Copy-Item -Recurse browser/vpn/* cef-project/examples/sonect/assets/vpn/
+          Add-Content cef-project/examples/CMakeLists.txt "`nadd_subdirectory(sonect)`n"
       - uses: actions/cache@v4
         with:
           path: cef-project/third_party/cef
-          key: soulu-cef154-8037-58-win64-download-v1
+          key: sonect-cef154-8037-58-win64-download-v1
       - uses: actions/cache/restore@v4
         id: compiled-cache
         with:
           path: cef-build
-          key: soulu-preview30-cef154-win2025-${{ hashFiles('browser/cef/**') }}
-          restore-keys: soulu-preview30-cef154-win2025-
-      - name: Configure and build Soulu
+          key: sonect-preview30-cef154-win2025-${{ hashFiles('browser/cef/**') }}
+          restore-keys: sonect-preview30-cef154-win2025-
+      - name: Configure and build Sonect
         shell: pwsh
         run: |
           cmake -S cef-project -B cef-build -A x64 -DUSE_SANDBOX=OFF
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          cmake --build cef-build --config Release --target soulu --parallel 2
+          cmake --build cef-build --config Release --target sonect --parallel 2
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Verify packaged CEF version
         id: binary
         shell: pwsh
         run: |
-          $exe = Get-ChildItem cef-build -Recurse -Filter Soulu.exe | Where-Object { $_.FullName -match 'Release' } | Select-Object -First 1
-          if (-not $exe) { throw 'Soulu.exe was not built' }
+          $exe = Get-ChildItem cef-build -Recurse -Filter Sonect.exe | Where-Object { $_.FullName -match 'Release' } | Select-Object -First 1
+          if (-not $exe) { throw 'Sonect.exe was not built' }
           $dir = $exe.Directory.FullName
           $cef = (Get-Item (Join-Path $dir 'libcef.dll')).VersionInfo.ProductVersion
           if ($cef -ne $env:CEF_VERSION) { throw "Unexpected CEF binary: $cef" }
           "build_dir=$dir" >> $env:GITHUB_OUTPUT
           New-Item -ItemType Directory -Force browser/artifacts | Out-Null
-          "CEF $cef`nSource $env:GITHUB_SHA`nSoulu Preview 30" | Set-Content browser/artifacts/build-info.txt -Encoding utf8
+          "CEF $cef`nSource $env:GITHUB_SHA`nSonect Preview 30" | Set-Content browser/artifacts/build-info.txt -Encoding utf8
       - name: Save compiled candidate for verification
         shell: pwsh
         run: |
-          Compress-Archive -Path '${{ steps.binary.outputs.build_dir }}/*' -DestinationPath browser/artifacts/Soulu-Preview-30-candidate.zip
+          Compress-Archive -Path '${{ steps.binary.outputs.build_dir }}/*' -DestinationPath browser/artifacts/Sonect-Preview-30-candidate.zip
       - uses: actions/upload-artifact@v4
         with:
-          name: Soulu-Preview-30-candidate
-          path: browser/artifacts/Soulu-Preview-30-candidate.zip
+          name: Sonect-Preview-30-candidate
+          path: browser/artifacts/Sonect-Preview-30-candidate.zip
           retention-days: 1
       - uses: actions/cache/save@v4
         if: steps.compiled-cache.outputs.cache-hit != 'true'
         with:
           path: cef-build
-          key: soulu-preview30-cef154-win2025-${{ hashFiles('browser/cef/**') }}
+          key: sonect-preview30-cef154-win2025-${{ hashFiles('browser/cef/**') }}
       - name: Verify persistent cookies and storage
         id: storage
         continue-on-error: true
         shell: pwsh
         run: |
-          python browser/scripts/test-cef-storage.py '${{ steps.binary.outputs.build_dir }}/Soulu.exe'
+          python browser/scripts/test-cef-storage.py '${{ steps.binary.outputs.build_dir }}/Sonect.exe'
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Verify popup and background tabs
         id: navigation
         continue-on-error: true
         shell: pwsh
         run: |
-          python browser/scripts/test-cef-navigation.py '${{ steps.binary.outputs.build_dir }}/Soulu.exe'
+          python browser/scripts/test-cef-navigation.py '${{ steps.binary.outputs.build_dir }}/Sonect.exe'
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Package ZIP and installer
         shell: pwsh
         run: |
           $dir = '${{ steps.binary.outputs.build_dir }}'
-          Compress-Archive -Path "$dir/*" -DestinationPath browser/artifacts/Soulu-Preview-30-x64.zip
+          Compress-Archive -Path "$dir/*" -DestinationPath browser/artifacts/Sonect-Preview-30-x64.zip
           choco install nsis -y --no-progress
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $out = Join-Path $PWD 'browser/artifacts/Soulu-Preview-30-x64.exe'
+          $out = Join-Path $PWD 'browser/artifacts/Sonect-Preview-30-x64.exe'
           ./browser/installer/build.ps1 -BuildDir $dir -OutFile $out
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           if (-not (Test-Path $out)) { throw 'Installer was not produced' }
@@ -132,29 +132,29 @@ jobs:
           } | Set-Content browser/artifacts/SHA256SUMS.txt -Encoding ascii
       - uses: actions/upload-artifact@v4
         with:
-          name: Soulu-Preview-30-x64
+          name: Sonect-Preview-30-x64
           path: browser/artifacts/*
           if-no-files-found: error
-      - name: Publish Soulu Preview 30
+      - name: Publish Sonect Preview 30
         uses: softprops/action-gh-release@v2
         with:
           tag_name: preview-30
           target_commitish: ${{ github.sha }}
-          name: Soulu Preview 30
+          name: Sonect Preview 30
           prerelease: false
           make_latest: true
           body: |
-            Soulu Preview 30 for Windows x64.
+            Sonect Preview 30 for Windows x64.
 
             CEF 154.0.32 / Chromium 154.0.8037.58. Versions verified against the packaged libcef.dll.
 
-            Popup and new-window navigation is hosted in Soulu tabs. Background tab navigation preserves the active tab. Closing a popup no longer removes its opener's tab or replaces it with the start page.
+            Popup and new-window navigation is hosted in Sonect tabs. Background tab navigation preserves the active tab. Closing a popup no longer removes its opener's tab or replaces it with the start page.
 
             Published for manual testing at the owner\'s request. Build and packaged CEF version are verified; installation payload is checked. Navigation test result: ${{ steps.navigation.outcome }}. Storage test result: ${{ steps.storage.outcome }}.\n\n            Known issue: the current automated restart check does not restore the test session cookie/localStorage. IndexedDB survives. Google/Ozon authorization persistence is NOT confirmed for this build.
 
             Website network failures remain dependent on the connection; this release does not claim to resolve YouTube/Facebook connection resets or sanderstripa.com timeouts. Google/Ozon account sign-in after restart still requires manual confirmation.
           files: |
-            browser/artifacts/Soulu-Preview-30-x64.zip
-            browser/artifacts/Soulu-Preview-30-x64.exe
+            browser/artifacts/Sonect-Preview-30-x64.zip
+            browser/artifacts/Sonect-Preview-30-x64.exe
             browser/artifacts/SHA256SUMS.txt
             browser/artifacts/build-info.txt

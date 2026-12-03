@@ -7,8 +7,8 @@ param(
 )
 $ErrorActionPreference='Stop'
 $repo=(Resolve-Path (Join-Path $PSScriptRoot '..')).Path
-$canonicalVersion=& (Join-Path $repo 'scripts/get-soulu-version.ps1')
-if($Version -and $Version -cne $canonicalVersion){throw 'Installer version must match the canonical Soulu version'}
+$canonicalVersion=& (Join-Path $repo 'scripts/get-sonect-version.ps1')
+if($Version -and $Version -cne $canonicalVersion){throw 'Installer version must match the canonical Sonect version'}
 $Version=$canonicalVersion
 if(!$CoreRoot){
  $localCore=Join-Path $repo 'installer-core'
@@ -37,13 +37,13 @@ if(!$CoreRoot){
 }
 $core=(Resolve-Path -LiteralPath $CoreRoot).Path
 $sourceCommit=(git -C $repo rev-parse HEAD).Trim()
-# The shared core pin predates the engine update. Specialize only Soulu's
+# The shared core pin predates the engine update. Specialize only Sonect's
 # exact distribution allowlist, and restore the pinned source even on failure.
 $adapterPath=Join-Path $core 'adapters/soulu/adapter_windows.go'
 $adapterBytes=[IO.File]::ReadAllBytes($adapterPath)
 $adapterText=[Text.Encoding]::UTF8.GetString($adapterBytes).Replace("`r`n","`n")
 $sourceHash=[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes($adapterText))).ToLowerInvariant()
-if($sourceHash -cne 'e9e76a112beb145b3f09d0a4f19213ed8019db4d0c2620addd2aee311270a0b4'){throw 'Shared Soulu adapter source changed; review engine specialization'}
+if($sourceHash -cne 'e9e76a112beb145b3f09d0a4f19213ed8019db4d0c2620addd2aee311270a0b4'){throw 'Shared Sonect adapter source changed; review engine specialization'}
 $oldDistribution='154.0.33+ga03e714+chromium-154.0.8037.94'
 $distribution='156.0.30+g6028375+chromium-156.0.8078.96'
 if(([regex]::Matches($adapterText,[regex]::Escape($oldDistribution))).Count -ne 1){throw 'Expected exactly one shared engine allowlist'}
@@ -55,15 +55,15 @@ try{
  Copy-Item -LiteralPath (Join-Path $repo 'installer/tests/engine_upgrade_windows_test.go') -Destination $testPath
  if($Version -match '^1[.]156[.]0[.][0-9]+[.][0-9]+$'){
   python (Join-Path $repo 'installer/prepare-cef-preview.py') $core
-  if($LASTEXITCODE){throw 'Sona Preview installer preparation failed'}
+  if($LASTEXITCODE){throw 'Sonect installer preparation failed'}
  }
  & (Join-Path $core 'build.ps1') -Product 'soulu' -PayloadPath $PayloadPath -Version $Version -OutFile $OutFile -ExtensionPath $ExtensionPath -ExpectedExecutable $ExpectedExecutable -ProductCommit $sourceCommit -Go $Go
  if($LASTEXITCODE){throw 'Shared installer build failed'}
  $manifestPath="$OutFile.build.json"
  $manifest=Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
- if($manifest.version -cne $canonicalVersion -or $manifest.productCommit -cne $sourceCommit){throw 'Built installer version/source does not match Soulu'}
+ if($manifest.version -cne $canonicalVersion -or $manifest.productCommit -cne $sourceCommit){throw 'Built installer version/source does not match Sonect'}
  $manifest | Add-Member -NotePropertyName cefDistribution -NotePropertyValue $distribution
- $manifest | Add-Member -NotePropertyName souluAdapterSHA256 -NotePropertyValue (Get-FileHash -LiteralPath $adapterPath -Algorithm SHA256).Hash.ToLowerInvariant()
+ $manifest | Add-Member -NotePropertyName sonectAdapterSHA256 -NotePropertyValue (Get-FileHash -LiteralPath $adapterPath -Algorithm SHA256).Hash.ToLowerInvariant()
  $manifest | ConvertTo-Json | Set-Content -LiteralPath $manifestPath -Encoding utf8
  if($TestUI){& (Join-Path $core 'test-ui.ps1') -OutputDirectory (Join-Path $repo '.tmp/installer-review')}
 }finally{

@@ -25,11 +25,11 @@ def find_window(pid):
  def visit(hwnd,_):
   owner=W.DWORD();u.GetWindowThreadProcessId(hwnd,ctypes.byref(owner));name=ctypes.create_unicode_buffer(256)
   u.GetClassNameW(hwnd,name,len(name))
-  if owner.value==pid and name.value=='SouluBrowserWindow':handles.append(hwnd)
+  if owner.value==pid and name.value=='SonectBrowserWindow':handles.append(hwnd)
   return True
  u.EnumWindows(visit,0)
  return handles[0] if handles else None
-os.environ['SOULU_REGRESSION_SKIP_FIRST_RUN']='1'
+os.environ['SONECT_REGRESSION_SKIP_FIRST_RUN']='1'
 os.environ['NO_PROXY']='localhost,127.0.0.1,::1'
 checks=[]
 def wait(fn,timeout=30):
@@ -44,8 +44,8 @@ def check(value,name):
  checks.append(name);print('PASS:',name,flush=True)
 def main():
  exe=Path(sys.argv[1]).resolve();out=Path(sys.argv[2]).resolve();out.mkdir(parents=True,exist_ok=True)
- with tempfile.TemporaryDirectory(prefix='soulu-home-design-',ignore_cleanup_errors=True) as root:
-  env=dict(os.environ,LOCALAPPDATA=root,SOULU_UI_TEST_PORT=str(s.DEBUG_PORT),SOULU_REGRESSION_SKIP_FIRST_RUN='1')
+ with tempfile.TemporaryDirectory(prefix='sonect-home-design-',ignore_cleanup_errors=True) as root:
+  env=dict(os.environ,LOCALAPPDATA=root,SONECT_UI_TEST_PORT=str(s.DEBUG_PORT),SONECT_REGRESSION_SKIP_FIRST_RUN='1')
   process=subprocess.Popen([str(exe)],env=env);sockets=[]
   def connect(fragment):
    target=wait(lambda:next((x for x in s.targets() if fragment in x.get('url','')),None))
@@ -53,7 +53,7 @@ def main():
   try:
    shell=connect('/ui/index.html')
    wait(lambda:s.evaluate(shell,"typeof window.browserShell?.setSettings==='function'"))
-   home=connect('/ui/home.html');wait(lambda:s.evaluate(home,"typeof window.souluHomeApply==='function' && document.fonts.check('400 14px Onest')"))
+   home=connect('/ui/home.html');wait(lambda:s.evaluate(home,"typeof window.sonectHomeApply==='function' && document.fonts.check('400 14px Onest')"))
    def bridge(ws,action,payload=None):return s.evaluate(ws,"new Promise((resolve,reject)=>cefQuery({request:"+json.dumps(json.dumps({'action':action,'payload':payload}))+",onSuccess:v=>resolve(v?JSON.parse(v):null),onFailure:(_,m)=>reject(Error(m))}))")
    def settings(patch):return s.evaluate(shell,'browserShell.setSettings('+json.dumps(patch)+')')
    def capture(name,native=False):
@@ -79,7 +79,7 @@ def main():
    settings({'homeShowLogo':False,'homeShowShortcuts':False})
    wait(lambda:s.evaluate(home,"document.getElementById('logo').hidden && document.getElementById('favoritesToggle').hidden"))
    row=geometry()
-   check(abs(row['search']['y']+row['search']['h']/2-row['h']/2)<2,'Search centers vertically with the Sona logo hidden')
+   check(abs(row['search']['y']+row['search']['h']/2-row['h']/2)<2,'Search centers vertically with the Sonect logo hidden')
    settings({'homeShowLogo':True,'homeShowShortcuts':True})
    wait(lambda:s.evaluate(home,"!document.getElementById('logo').hidden && !document.getElementById('favoritesToggle').hidden"))
    s.command(home,'Emulation.clearDeviceMetricsOverride');settings({'language':'ru','theme':'light','layout':'compact'})
@@ -90,7 +90,7 @@ def main():
    wait(lambda:s.evaluate(home,"document.querySelectorAll('#favoritesGrid a').length===2"))
    reordered=bridge(home,'home.favorite.reorder',[7101,7102])
    check([row['id'] for row in reordered['favorites']]==[7101,7102],'Home favorites bridge saves a new order')
-   saved=json.loads((Path(root)/'Sona Preview/User Data/Profiles/personal/soulu-settings.json').read_text(encoding='utf-8'))
+   saved=json.loads((Path(root)/'Sonect/User Data/Profiles/personal/soulu-settings.json').read_text(encoding='utf-8'))
    check(saved['homeFavoriteIds']==[7101,7102],'Home favorites order persists in the profile')
    for name in ('provider','weather','favorites'):
     s.evaluate(home,"document.getElementById('"+name+"Toggle').click()")
@@ -112,9 +112,9 @@ def main():
    check(s.evaluate(home,"!!document.querySelector('#weatherIcon svg[data-condition]')"),'Weather summary and forecast use condition accents')
    check(s.evaluate(home,"document.querySelector('.weather-temperature').textContent.endsWith(String.fromCharCode(176)) && !document.querySelector('#weatherDetail').textContent.includes(String.fromCharCode(194))"),'Weather renders degree units without broken Unicode text')
    capture('weather-real-forecast',True)
-   check((Path(root)/'Sona Preview/User Data/Profiles/personal/soulu-weather.json').is_file(),'Normal profile weather cache persists')
+   check((Path(root)/'Sonect/User Data/Profiles/personal/soulu-weather.json').is_file(),'Normal profile weather cache persists')
    s.command(home,'Network.enable');s.command(home,'Network.emulateNetworkConditions',{'offline':True,'latency':0,'downloadThroughput':0,'uploadThroughput':0});s.command(home,'Page.reload')
-   wait(lambda:s.evaluate(home,"typeof window.souluHomeApply==='function' && document.documentElement.classList.contains('typography-ready')"))
+   wait(lambda:s.evaluate(home,"typeof window.sonectHomeApply==='function' && document.documentElement.classList.contains('typography-ready')"))
    check(s.evaluate(home,"document.querySelector('#logo').complete && !document.querySelector('#query').disabled"),'Offline reload renders local logo, font and usable input')
    capture('offline-home')
    (out/'home-design.json').write_text(json.dumps({'passed':True,'checks':checks,'limitations':['DeviceScaleFactor covers renderer scaling; physical Windows monitor DPI must be checked separately.','Synthetic/cancel checks do not prove live RU/EN microphone recognition.']},ensure_ascii=False,indent=2),encoding='utf-8')

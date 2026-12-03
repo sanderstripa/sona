@@ -1,4 +1,4 @@
-# Soulu AdBlock
+# Sonect AdBlock
 
 ## Original failure
 
@@ -45,7 +45,7 @@ Bundled directly in the executable, so a new installation works offline:
 
 Bundled date: 4 October 2026. Rules are initialized before CefInitialize can
 open the first web page. Lists are shared, while settings stay profile scoped.
-Cache: `%LOCALAPPDATA%\Soulu\User Data\AdBlock\filters-v1.json`.
+Cache: `%LOCALAPPDATA%\Sonect\User Data\AdBlock\filters-v1.json`.
 It contains all three raw lists, schema, successful update timestamp and a
 SHA-256 integrity digest covering length-prefixed list contents.
 
@@ -64,7 +64,7 @@ Timeout, HTTP error, redirect, invalid content, failed write or invalid parser
 result retains the last working engine/cache and records an update error.
 Corrupt cache falls back to the bundled lists, without crashing or claiming
 zero-rule protection. Missing cache is an ordinary first-install condition.
-No visited domains, filter hits or browsing data are sent to Soulu servers.
+No visited domains, filter hits or browsing data are sent to Sonect servers.
 
 ## CEF integration and settings
 
@@ -120,7 +120,7 @@ protection, real loaded rule counts, engine version, subscription versions,
 cache/bundled source, last successful update/error and blocked/checked requests.
 Counter scope: current tab document, reset on main navigation, not an eternal
 global statistic. Browserless worker hits are not attributed to a tab counter.
-Detailed hit samples exist only in an explicit SOULU_UI_TEST_PORT diagnostic
+Detailed hit samples exist only in an explicit SONECT_UI_TEST_PORT diagnostic
 process, are capped at 200 per document and include timestamp/site/type/URL/rule.
 They contain no headers, cookies, Authorization, request bodies or passwords.
 Site Info displays readiness and its real blocked count without a redesign.

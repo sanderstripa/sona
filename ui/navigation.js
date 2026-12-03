@@ -50,8 +50,8 @@
       * (contents.scrollHeight - contents.clientHeight) / travel;
   };
   if(gecko){
-    document.body.classList.add('sona-bookmarks-layout');
-    menu.classList.add('sona-bookmarks-sidebar');
+    document.body.classList.add('sonect-bookmarks-layout');
+    menu.classList.add('sonect-bookmarks-sidebar');
     contents.tabIndex=-1;
     actions.hidden=true;
   }
@@ -127,7 +127,7 @@
     if(source){const im=el('img');im.src=source;im.alt='';im.referrerPolicy='no-referrer';im.onerror=()=>im.remove();n.append(im);}
     return n;
   }
-  function item(row,compact=false){const b=button('',()=>row.type==='folder'?openMenu(row.id,manage):api.openBookmark(row.url));b.classList.add('bookmark-item');b.title=row.title||row.url;b.setAttribute('aria-label',b.title);b.append(icon(row),el('span','bookmark-label',row.title||row.url));if(compact&&(state.settings?.bookmarksIconsOnly||row.hideTitle))b.classList.add('icons-only');b.dataset.bookmarkId=String(row.id);b.draggable=!gecko&&!!window.cefQuery&&location.protocol==='file:';b.onpointerdown=e=>{if(!b.draggable&&e.button===0){gesture={id:row.id,x:e.clientX,y:e.clientY,pointer:e.pointerId,node:b,active:false};b.setPointerCapture(e.pointerId);}};b.ondragstart=e=>{drag=row.id;e.dataTransfer.setData('application/x-sona-bookmark',String(row.id));e.dataTransfer.setData('text/plain',String(row.id));};b.ondragend=()=>{drag=0;};b.ondragover=e=>{if(drag)e.preventDefault();};b.ondrop=e=>{e.preventDefault();e.stopPropagation();move(drag,row).catch(err=>alert(err.message));};b.oncontextmenu=e=>{e.preventDefault();context(row,e);};return b;}
+  function item(row,compact=false){const b=button('',()=>row.type==='folder'?openMenu(row.id,manage):api.openBookmark(row.url));b.classList.add('bookmark-item');b.title=row.title||row.url;b.setAttribute('aria-label',b.title);b.append(icon(row),el('span','bookmark-label',row.title||row.url));if(compact&&(state.settings?.bookmarksIconsOnly||row.hideTitle))b.classList.add('icons-only');b.dataset.bookmarkId=String(row.id);b.draggable=!gecko&&!!window.cefQuery&&location.protocol==='file:';b.onpointerdown=e=>{if(!b.draggable&&e.button===0){gesture={id:row.id,x:e.clientX,y:e.clientY,pointer:e.pointerId,node:b,active:false};b.setPointerCapture(e.pointerId);}};b.ondragstart=e=>{drag=row.id;e.dataTransfer.setData('application/x-sonect-bookmark',String(row.id));e.dataTransfer.setData('text/plain',String(row.id));};b.ondragend=()=>{drag=0;};b.ondragover=e=>{if(drag)e.preventDefault();};b.ondrop=e=>{e.preventDefault();e.stopPropagation();move(drag,row).catch(err=>alert(err.message));};b.oncontextmenu=e=>{e.preventDefault();context(row,e);};return b;}
   // Internal pointer dragging also works in the native OSR shell, which does
   // not implement the operating system's HTML drag/drop protocol.
   let gesture=null, ghost=null, consumeClick=false, dropTarget=null;
@@ -206,8 +206,8 @@
     add('Удалить','Delete',async()=>{
       const ids=descendants(row.id);
       if(row.type==='folder'&&ids.size>1){
-        const accepted=gecko&&window.sonaConfirmBookmarkDelete
-          ? await window.sonaConfirmBookmarkDelete(row.title)
+        const accepted=gecko&&window.sonectConfirmBookmarkDelete
+          ? await window.sonectConfirmBookmarkDelete(row.title)
           : confirm(en?'Delete folder and its bookmarks?':'Удалить папку со всеми закладками?');
         if(!accepted)return;
       }
@@ -326,8 +326,8 @@
       if(moving)requestAnimationFrame(updateBarOverflow);
       return;
     }
-    const to=getComputedStyle(body).getPropertyValue('--sona-bookmarks-width').trim();
-    const animation=body.animate([{'--sona-bookmarks-width':motion.from},{'--sona-bookmarks-width':to}],
+    const to=getComputedStyle(body).getPropertyValue('--sonect-bookmarks-width').trim();
+    const animation=body.animate([{'--sonect-bookmarks-width':motion.from},{'--sonect-bookmarks-width':to}],
       {duration:motion.duration,easing:'cubic-bezier(.22,1,.36,1)',fill:'backwards'});
     animation.startTime=motion.startAt-performance.timeOrigin;
     const animations=sidebarAnimations=[animation];
@@ -641,7 +641,7 @@ function renderOverview(){
   bar.addEventListener('pointerenter',()=>clearTimeout(autoTimer));bar.addEventListener('pointerleave',()=>{if(state.settings?.bookmarksBarMode==='auto'&&(gecko?menu.inert:menu.hidden))api.setBookmarksAuto(false);});
   window.addEventListener('resize',renderBar);
   if(gecko)new ResizeObserver(()=>{barSignature='';renderBar();}).observe(document.querySelector('.classic-toolbar'));
-  window.souluNavigation={openBookmarks:openMenu,cancelOverviewClose:()=>{
+  window.sonectNavigation={openBookmarks:openMenu,cancelOverviewClose:()=>{
     if(overviewClosing)stopOverviewMotion();
   },animateOverviewClose:async()=>{
     if(overview.hidden)return;

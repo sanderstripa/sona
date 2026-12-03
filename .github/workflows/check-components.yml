@@ -6,7 +6,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: soulu-browser-components
+  group: sonect-browser-components
   cancel-in-progress: false
 jobs:
   logic:
@@ -35,12 +35,12 @@ jobs:
       # This explicit source marker records the owner's requested 1.0.75 release.
       # Ordinary main pushes continue to build without publishing.
       AUTOMATED_RELEASE: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[release 1.0.75]') }}
-      SOULU_REGRESSION_SKIP_FIRST_RUN: 1
-      SOULU_TEST_DEFAULT_APPS: 1
+      SONECT_REGRESSION_SKIP_FIRST_RUN: 1
+      SONECT_TEST_DEFAULT_APPS: 1
       PYTHONUTF8: 1
       PYTHONDONTWRITEBYTECODE: 1
     steps:
-      - name: Checkout Soulu
+      - name: Checkout Sonect
         uses: actions/checkout@v4
         with:
           path: browser
@@ -90,7 +90,7 @@ jobs:
           $pattern = 'set\(CEF_VERSION "[^"]+"\)'
           if ([regex]::Matches($cmake, $pattern).Count -ne 1) { throw 'CEF project version declaration changed' }
           $cmake = [regex]::Replace($cmake, $pattern, ('set(CEF_VERSION "' + $version + '")'))
-          # Soulu needs the wrapper and examples, not upstream CEF test applications.
+          # Sonect needs the wrapper and examples, not upstream CEF test applications.
           # The project snapshot's test targets are incompatible with this distribution.
           foreach ($target in @('cefclient', 'cefsimple', 'gtest', 'ceftests')) {
             $line = 'add_subdirectory(${CEF_ROOT}/tests/' + $target + ')'
@@ -131,20 +131,20 @@ jobs:
           python browser/scripts/prepare-home-speech.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-      - name: Add Soulu target and assets
+      - name: Add Sonect target and assets
         shell: pwsh
         run: |
-          Copy-Item -Recurse -Force browser/cef/soulu cef-project/examples/soulu
-          New-Item -ItemType Directory -Force cef-project/examples/soulu/assets/ui | Out-Null
-          New-Item -ItemType Directory -Force cef-project/examples/soulu/assets/vpn | Out-Null
-          Copy-Item -Recurse -Force browser/ui/* cef-project/examples/soulu/assets/ui/
-          Copy-Item -Recurse -Force browser/vpn/* cef-project/examples/soulu/assets/vpn/
-          Add-Content cef-project/examples/CMakeLists.txt "`nadd_subdirectory(soulu)`n"
+          Copy-Item -Recurse -Force browser/cef/sonect cef-project/examples/sonect
+          New-Item -ItemType Directory -Force cef-project/examples/sonect/assets/ui | Out-Null
+          New-Item -ItemType Directory -Force cef-project/examples/sonect/assets/vpn | Out-Null
+          Copy-Item -Recurse -Force browser/ui/* cef-project/examples/sonect/assets/ui/
+          Copy-Item -Recurse -Force browser/vpn/* cef-project/examples/sonect/assets/vpn/
+          Add-Content cef-project/examples/CMakeLists.txt "`nadd_subdirectory(sonect)`n"
 
       - name: Build verified Xray and Sudoku components and VPN helper
         shell: pwsh
         run: |
-          ./browser/scripts/prepare-vpn-components.ps1 -Destination "$env:GITHUB_WORKSPACE/cef-project/examples/soulu/assets/vpn/native-host"
+          ./browser/scripts/prepare-vpn-components.ps1 -Destination "$env:GITHUB_WORKSPACE/cef-project/examples/sonect/assets/vpn/native-host"
 
       - name: Use CEF-compatible Python
         uses: actions/setup-python@v5
@@ -164,9 +164,9 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: |
-            browser/cef/soulu/adblock/target
-            cef-build/examples/soulu/adblock
-          key: adblock-windows-rust-1.99-${{ hashFiles('browser/cef/soulu/adblock/Cargo.lock', 'browser/cef/soulu/adblock/src/**') }}
+            browser/cef/sonect/adblock/target
+            cef-build/examples/sonect/adblock
+          key: adblock-windows-rust-1.99-${{ hashFiles('browser/cef/sonect/adblock/Cargo.lock', 'browser/cef/sonect/adblock/src/**') }}
           restore-keys: adblock-windows-rust-1.99-
 
       - name: Compile and test the pinned AdBlock engine
@@ -174,7 +174,7 @@ jobs:
         run: |
           rustup toolchain install 1.99.0 --profile minimal
           rustup default 1.99.0
-          cargo test --locked --manifest-path browser/cef/soulu/adblock/Cargo.toml
+          cargo test --locked --manifest-path browser/cef/sonect/adblock/Cargo.toml
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Configure CEF
@@ -194,13 +194,13 @@ jobs:
           if (@($distribution).Count -ne 1) { throw 'Mixed CEF distributions' }
           Get-ChildItem $distribution.FullName -Recurse -File | Select-Object FullName, Length | ConvertTo-Json | Set-Content cef-distribution-files.json
 
-      - name: Build Soulu
+      - name: Build Sonect
         id: native_build
         shell: pwsh
         run: |
-          cmake --build cef-build --config Release --target soulu --parallel 2
+          cmake --build cef-build --config Release --target sonect --parallel 2
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $exe = Get-ChildItem cef-build -Recurse -Filter Soulu.exe | Where-Object { $_.FullName -match "Release" } | Select-Object -First 1
+          $exe = Get-ChildItem cef-build -Recurse -Filter Sonect.exe | Where-Object { $_.FullName -match "Release" } | Select-Object -First 1
           "build_dir=$($exe.Directory.FullName)" >> $env:GITHUB_ENV
 
       - name: Save compiled Rust dependencies
@@ -208,8 +208,8 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: |
-            browser/cef/soulu/adblock/target
-            cef-build/examples/soulu/adblock
+            browser/cef/sonect/adblock/target
+            cef-build/examples/sonect/adblock
           key: ${{ steps.rust_cache.outputs.cache-primary-key }}
 
       - name: Verify loaded engine and every CEF runtime component
@@ -223,9 +223,9 @@ jobs:
         if: ${{ always() && steps.native_build.outcome == 'success' }}
         uses: actions/upload-artifact@v4
         with:
-          name: Soulu-cef-candidate-${{ github.sha }}
+          name: Sonect-cef-candidate-${{ github.sha }}
           path: |
-            ${{ env.build_dir }}/Soulu.exe
+            ${{ env.build_dir }}/Sonect.exe
             ${{ env.build_dir }}/engine-version.json
             ${{ env.build_dir }}/cef-runtime-manifest.json
             ${{ env.build_dir }}/ui/
@@ -238,53 +238,53 @@ jobs:
         run: |
           node browser/scripts/test-video-runtime.cjs
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $testRoot = Join-Path $env:RUNNER_TEMP 'soulu-component-fixtures'
+          $testRoot = Join-Path $env:RUNNER_TEMP 'sonect-component-fixtures'
           New-Item -ItemType Directory -Force $testRoot | Out-Null
           $oldLocal = $env:LOCALAPPDATA
           $env:LOCALAPPDATA = $testRoot
-          $env:SOULU_DATA_SECURITY_TEST_ROOT = $testRoot
-          $env:SOULU_UI_TEST_PORT = '19378'
+          $env:SONECT_DATA_SECURITY_TEST_ROOT = $testRoot
+          $env:SONECT_UI_TEST_PORT = '19378'
           $report = Join-Path $testRoot 'component-evidence.json'
           try {
-            $process = Start-Process -FilePath "$env:build_dir/Soulu.exe" -ArgumentList "--component-test-report=$report" -Wait -PassThru
+            $process = Start-Process -FilePath "$env:build_dir/Sonect.exe" -ArgumentList "--component-test-report=$report" -Wait -PassThru
             if ($process.ExitCode -ne 0) { Get-Content $report; throw 'Native component fixtures failed' }
             Copy-Item $report browser/artifacts/component-evidence.json
           } finally {
             $env:LOCALAPPDATA = $oldLocal
-            Remove-Item Env:SOULU_DATA_SECURITY_TEST_ROOT -ErrorAction SilentlyContinue
-            Remove-Item Env:SOULU_UI_TEST_PORT -ErrorAction SilentlyContinue
+            Remove-Item Env:SONECT_DATA_SECURITY_TEST_ROOT -ErrorAction SilentlyContinue
+            Remove-Item Env:SONECT_UI_TEST_PORT -ErrorAction SilentlyContinue
           }
 
       - name: Verify browser import discovery, live WAL and native bridge
         shell: pwsh
         run: |
           python -m pip install --disable-pip-version-check websocket-client pillow pywinauto pywin32
-          python browser/scripts/test-browser-import-native.py "$env:build_dir/Soulu.exe" browser/artifacts/browser-import-native.json
+          python browser/scripts/test-browser-import-native.py "$env:build_dir/Sonect.exe" browser/artifacts/browser-import-native.json
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python browser/scripts/test-cef-browser-import.py "$env:build_dir/Soulu.exe" browser/artifacts/browser-import-integration.json
+          python browser/scripts/test-cef-browser-import.py "$env:build_dir/Sonect.exe" browser/artifacts/browser-import-integration.json
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python browser/scripts/test-cef-browser-import-files.py "$env:build_dir/Soulu.exe" browser/artifacts/browser-import-files.json
+          python browser/scripts/test-cef-browser-import-files.py "$env:build_dir/Sonect.exe" browser/artifacts/browser-import-files.json
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Verify native internal controls
         shell: pwsh
         run: |
           python -m pip install --disable-pip-version-check websocket-client pillow pywinauto pywin32
-          python browser/scripts/test-cef-next-ui.py "$env:build_dir/Soulu.exe" browser/artifacts/next-ui
+          python browser/scripts/test-cef-next-ui.py "$env:build_dir/Sonect.exe" browser/artifacts/next-ui
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Verify integrated VOT on real YouTube
         if: ${{ !cancelled() && steps.native_build.outcome == 'success' }}
         shell: pwsh
         run: |
           python -m pip install --disable-pip-version-check websocket-client pillow pywinauto pywin32
-          python browser/scripts/test-cef-video-translation.py "$env:build_dir/Soulu.exe" browser/artifacts/video-translation
+          python browser/scripts/test-cef-video-translation.py "$env:build_dir/Sonect.exe" browser/artifacts/video-translation
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Upload component update diagnostics
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: Soulu-component-update-${{ github.sha }}
+          name: Sonect-component-update-${{ github.sha }}
           path: |
             browser/artifacts/browser-import*
             browser/artifacts/next-ui/

@@ -1,4 +1,4 @@
-"""Exercise Sona with profiles written by installed stable Chrome and Edge."""
+"""Exercise Sonect with profiles written by installed stable Chrome and Edge."""
 import importlib.util
 import json
 import os
@@ -45,7 +45,7 @@ def main():
                     manager.goto("chrome://bookmarks/" if name == "Chrome" else "edge://favorites/")
                     manager.evaluate("""async url => {
                       const root = (await chrome.bookmarks.getTree())[0].children[0];
-                      const folder = await chrome.bookmarks.create({parentId:root.id,title:'Sona import check'});
+                      const folder = await chrome.bookmarks.create({parentId:root.id,title:'Sonect import check'});
                       await chrome.bookmarks.create({parentId:folder.id,title:'Browser-created link',url});
                     }""", url)
                     manager.close()
@@ -55,7 +55,7 @@ def main():
         s.DEBUG_PORT = s.free_port()
         s.BASE = f"http://127.0.0.1:{s.DEBUG_PORT}"
         env = dict(os.environ, LOCALAPPDATA=str(local), APPDATA=str(roaming),
-                   SOULU_UI_TEST_PORT=str(s.DEBUG_PORT), SOULU_REGRESSION_SKIP_FIRST_RUN="1")
+                   SONECT_UI_TEST_PORT=str(s.DEBUG_PORT), SONECT_REGRESSION_SKIP_FIRST_RUN="1")
         for first in [True, False]:
             proc = subprocess.Popen([str(exe), "--no-proxy-server"], env=env)
             sockets = []
@@ -72,7 +72,7 @@ def main():
                 tests.wait(lambda: s.evaluate(settings, "document.body?.classList.contains('ready')"))
                 for name, (root, url, before) in sources.items():
                     if first:
-                        s.evaluate(settings, "souluBrowserImport.open()")
+                        s.evaluate(settings, "sonectBrowserImport.open()")
                         choice=json.dumps(name+":Default")
                         s.evaluate(settings, f"(()=>{{const e=document.querySelector('#importFrom');e.value={choice};e.dispatchEvent(new Event('change'));}})()")
                         tests.wait(lambda: s.evaluate(settings, "Array.from(document.querySelectorAll('.import-category input:enabled')).some(e=>e.dataset.category==='history') && !document.querySelector('.import-execution:not([hidden])')"))
@@ -87,12 +87,12 @@ def main():
                         s.evaluate(settings, "document.querySelector('.browser-import .dialog-actions button:last-child').click()")
                         tests.wait(lambda: any(
                             tab.get("url") == url for tab in s.evaluate(shell, "browserShell.getState()")["tabs"]))
-                    history=local/'Sona Preview/User Data/Profiles/personal/soulu-history.sqlite'
+                    history=local/'Sonect/User Data/Profiles/personal/soulu-history.sqlite'
                     with closing(sqlite3.connect(history.as_uri()+'?mode=ro',uri=True)) as db:
                         assert db.execute('SELECT 1 FROM visits WHERE url=?',(url,)).fetchone(),name
                     marks = s.evaluate(settings, "browserShell.getBookmarks()")
                     link = next(r for r in marks if r.get("url") == url)
-                    assert any(r["id"] == link["parentId"] and r["title"] == "Sona import check" for r in marks)
+                    assert any(r["id"] == link["parentId"] and r["title"] == "Sonect import check" for r in marks)
                     assert tests.digest(root) == before, name+" source changed"
                     print(name, "imported" if first else "persisted after restart", flush=True)
             finally:

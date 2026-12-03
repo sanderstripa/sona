@@ -30,22 +30,22 @@ def verify_assets():
     source = (ROOT/manifest['source']).read_bytes()
     assert hashlib.sha256(source).hexdigest() == manifest['source_sha256'], 'Master changed without re-exporting'
     for size in manifest['png_sizes']:
-        data = (ROOT/f'ui/branding/sona-{size}.png').read_bytes()
+        data = (ROOT/f'ui/branding/sonect-{size}.png').read_bytes()
         assert hashlib.sha256(data).hexdigest() == manifest['png_sha256'][str(size)], f'Stale PNG at {size}px'
         im = Image.open(BytesIO(data)).convert('RGBA')
         assert im.size == (size, size) and im.getpixel((0, 0))[3] == 0
-    expected = (ROOT/'ui/sona-icon.ico').read_bytes()
+    expected = (ROOT/'ui/sonect-icon.ico').read_bytes()
     assert hashlib.sha256(expected).hexdigest() == manifest['ico_sha256']
     for alias in manifest['aliases']:
         data = (ROOT/'ui'/alias).read_bytes()
         if alias.endswith('.ico'):
             assert data == expected, f'Stale icon alias: {alias}'
         else:
-            assert data == (ROOT/'ui/branding/sona-1024.png').read_bytes(), f'Stale PNG alias: {alias}'
+            assert data == (ROOT/'ui/branding/sonect-1024.png').read_bytes(), f'Stale PNG alias: {alias}'
     for size, data in frames(expected).items():
         im = Image.open(BytesIO(data)).convert('RGBA')
         assert im.size == (size, size)
-        assert im.tobytes() == Image.open(ROOT/f'ui/branding/sona-{size}.png').convert('RGBA').tobytes()
+        assert im.tobytes() == Image.open(ROOT/f'ui/branding/sonect-{size}.png').convert('RGBA').tobytes()
         alpha = im.getchannel('A')
         x0, y0, x1, y1 = alpha.getbbox()
         assert (x0,y0,x1,y1) == (0,0,size,size), f'Inset optical bounds at {size}'
@@ -54,10 +54,10 @@ def verify_assets():
         # A white/black perimeter stroke or colored specks is never intentional.
         assert not any(a > 32 and max(r,g,b) < 20 for r,g,b,a in im.getdata()), 'Black pixels'
         assert not any(a > 32 and min(r,g,b) > 245 for r,g,b,a in im.getdata()), 'White pixels'
-    assert not (ROOT/'ui/sona-icon.jpg').exists(), 'Opaque legacy logo remains'
-    home = Image.open(ROOT/'ui/sona-home.png').convert('RGBA')
+    assert not (ROOT/'ui/sonect-icon.jpg').exists(), 'Opaque legacy logo remains'
+    home = Image.open(ROOT/'ui/sonect-home.png').convert('RGBA')
     assert home.width > home.height and home.getpixel((0, 0))[3] == 0
-    assert 'src="sona-home.png"' in (ROOT/'ui/home.html').read_text()
+    assert 'src="sonect-home.png"' in (ROOT/'ui/home.html').read_text()
     return expected
 
 def verify_binary(path, expected):

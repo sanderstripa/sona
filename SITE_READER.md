@@ -45,7 +45,7 @@ all source attributes are dropped except explicitly reconstructed HTTP(S)
 links/images and bounded image alt text. Event handlers, source CSS, IDs,
 srcset, arbitrary protocols, credentials in URLs and source JS cannot survive.
 The existing shell CSP remains in effect. Links are handled through the native
-Soulu tab routing, including foreground, background and incognito actions.
+Sonect tab routing, including foreground, background and incognito actions.
 Images are fetched by native CefURLRequest in the **source tab's profile context**
 with no cache and no referrer, respecting the existing adblock rules. The shell
 receives raster data URLs, never source network URLs; incognito images cannot use

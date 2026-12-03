@@ -53,13 +53,13 @@ access. Unsupported masks are refused rather than assigned fake controls.
 
 CEF popup creation is synchronous. An Ask popup is blocked while the card saves
 the choice for the next attempt; the text asks the user to repeat the action.
-Soulu does not manufacture a new tab with a different opener/context. Ordinary
+Sonect does not manufacture a new tab with a different opener/context. Ordinary
 user-initiated links retain their existing routing. Download callbacks can wait
 asynchronously; the ordinary file-save picker is retained.
 
 ## Clear and reset
 
-Clear Site Data now has a compact Soulu confirmation, including the existing
+Clear Site Data now has a compact Sonect confirmation, including the existing
 Settings site-data subview. The confirmed action remains bound to the original
 tab, URL and generation. The unchanged `SiteStorageJob` removes localStorage,
 sessionStorage, IndexedDB, Cache Storage and service workers for the exact origin

@@ -14,7 +14,7 @@ import winreg
 spec=importlib.util.spec_from_file_location('storage',Path(__file__).with_name('test-cef-storage.py'))
 s=importlib.util.module_from_spec(spec);spec.loader.exec_module(s)
 os.environ['NO_PROXY']='localhost,127.0.0.1,::1'
-os.environ['SOULU_REGRESSION_SKIP_FIRST_RUN']='1'
+os.environ['SONECT_REGRESSION_SKIP_FIRST_RUN']='1'
 checks=[]
 
 def wait(fn,timeout=30):
@@ -35,12 +35,12 @@ def main():
     evidence=output.parent/'settings-visuals';evidence.mkdir(parents=True,exist_ok=True)
     with tempfile.TemporaryDirectory(prefix='soulu-settings-',ignore_cleanup_errors=True) as temp:
         root=Path(temp);local=root/'local';roaming=root/'roaming';local.mkdir();roaming.mkdir()
-        data=local/'Sona Preview'/'User Data';profile=data/'Profiles'/'personal';profile.mkdir(parents=True)
+        data=local/'Sonect'/'User Data';profile=data/'Profiles'/'personal';profile.mkdir(parents=True)
         legacy={'theme':'dark','layout':'classic','mattePanel':False,'matteDefaultV15':True,
           'language':'ru','showBack':False,'showNewTab':False,'showDownloads':True,
           'vpnToolbarVisible':False,'addressPosition':'left','downloadsMode':'always',
           'searchEngine':'bing','startPageMode':'blank','startPageUrl':'',
-          'newTabMode':'soulu','newTabUrl':'','homeMode':'custom','homeUrl':'https://example.com/home',
+          'newTabMode':'sonect','newTabUrl':'','homeMode':'custom','homeUrl':'https://example.com/home',
           'bookmarksBarMode':'never','bookmarksIconsOnly':True,'downloadPath':str(root),
           'askDownloadLocation':False,'homeShowSearch':False,'homeShowShortcuts':True,
           'homeShortcuts':[{'name':'Legacy shortcut','url':'https://example.com/legacy'}]}
@@ -51,7 +51,7 @@ def main():
         rules={'defaults':{'camera':2,'microphone':1,'geolocation':1,'notifications':2,'sound':1,'popups':1,'downloads':0},
           'sites':{'legacy.example':{'camera':0}},'blocking':{'enabled':True,'sites':{'ads.example':False}}}
         (profile/'soulu-site-rules.json').write_text(json.dumps(rules),encoding='utf-8')
-        env=dict(os.environ,LOCALAPPDATA=str(local),APPDATA=str(roaming),SOULU_UI_TEST_PORT=str(s.DEBUG_PORT))
+        env=dict(os.environ,LOCALAPPDATA=str(local),APPDATA=str(roaming),SONECT_UI_TEST_PORT=str(s.DEBUG_PORT))
         process=None;connections=[];shell=None;settings=None
         def socket(fragment):
             def find():
@@ -61,7 +61,7 @@ def main():
                     if fragment=='/ui/settings.html':
                         try:
                             active=s.evaluate(shell,"window.browserShell.getState()")
-                            if s.evaluate(ws,"window.souluSettings?.persisted?.profile")!=active["activeProfileId"]:
+                            if s.evaluate(ws,"window.sonectSettings?.persisted?.profile")!=active["activeProfileId"]:
                                 ws.close();continue
                         except Exception:ws.close();continue
                     connections.append(ws);return ws
@@ -81,7 +81,7 @@ def main():
                 try:ws.close()
                 except Exception:pass
             connections.clear();s.close_normally(process);process=None
-        def section(name):evaluate('souluSettings.openSection('+json.dumps(name)+')')
+        def section(name):evaluate('sonectSettings.openSection('+json.dumps(name)+')')
         def change(selector,value):
             evaluate("(()=>{const n=document.querySelector("+json.dumps(selector)+");if(!n)throw Error('Missing control');n.value="+json.dumps(value)+";n.dispatchEvent(new Event('input',{bubbles:true}));n.dispatchEvent(new Event('change',{bubbles:true}));return true;})()")
         def click(selector):evaluate('document.querySelector('+json.dumps(selector)+').click()')
@@ -92,8 +92,8 @@ def main():
         try:
             start()
             check(evaluate("!document.querySelector('#applySettings') && !document.querySelector('#cancelSettings') && !document.querySelector('#closeDialog')"),'No global Apply, Cancel or dirty-close dialog')
-            check(evaluate('souluSettings.current.settings.startupMode')=='blank','Legacy startup migration survives redesign')
-            check(evaluate('souluSettings.current.reader.size')==21,'Reader migration preserves canonical values')
+            check(evaluate('sonectSettings.current.settings.startupMode')=='blank','Legacy startup migration survives redesign')
+            check(evaluate('sonectSettings.current.reader.size')==21,'Reader migration preserves canonical values')
             check(saved()['layout']=='adaptive','Legacy Classic selection migrates to Main')
             capture('cards-dark')
             sections=['general','interface','startup','search','privacy','vpn','reading','translation','extensions','performance','profiles','about']
@@ -106,34 +106,34 @@ def main():
                 change('#settingsSearch',query)
                 check(evaluate("document.querySelectorAll('.result').length>0"),'Search indexes '+query)
             change('#settingsSearch','zz-no-such-setting');check(evaluate("document.querySelectorAll('.result').length===0"),'Unknown search has no false result')
-            section('interface');click('[name="settings-theme"][value="light"]');evaluate('souluSettings.flush()')
+            section('interface');click('[name="settings-theme"][value="light"]');evaluate('sonectSettings.flush()')
             check(saved()['theme']=='light','Theme persists when the save transaction completes')
             wait(lambda:s.evaluate(shell,"document.body.dataset.theme==='light'"),timeout=3)
             check(True,'Theme reaches the frame-batched shell within three seconds')
-            section('interface');click('[name="settings-layout"][value="adaptive"]');evaluate('souluSettings.flush()')
+            section('interface');click('[name="settings-layout"][value="adaptive"]');evaluate('sonectSettings.flush()')
             check(saved()['layout']=='adaptive','Third Adaptive layout saves through the canonical settings transaction')
             wait(lambda:s.evaluate(shell,"document.body.dataset.layout==='adaptive'"),timeout=3)
             check(True,'Adaptive layout reaches the frame-batched shell within three seconds')
-            click('[name="settings-layout"][value="compact"]');evaluate('souluSettings.flush()')
-            section('startup');change('#startupMode','custom');change('#startupUrl','javascript:alert(1)');evaluate('souluSettings.flush()')
+            click('[name="settings-layout"][value="compact"]');evaluate('sonectSettings.flush()')
+            section('startup');change('#startupMode','custom');change('#startupUrl','javascript:alert(1)');evaluate('sonectSettings.flush()')
             check(saved()['startupMode']=='blank' and evaluate("document.querySelector('#dataMessage').textContent.length>0"),'Invalid URL reports error and retains disk values')
-            change('#startupMode','custom');change('#startupUrl','https://example.com/start');evaluate('souluSettings.flush()')
-            change('#newTabMode','blank');evaluate('souluSettings.flush()')
-            change('#homeUrl','https://example.com/home2');evaluate('souluSettings.flush()')
+            change('#startupMode','custom');change('#startupUrl','https://example.com/start');evaluate('sonectSettings.flush()')
+            change('#newTabMode','blank');evaluate('sonectSettings.flush()')
+            change('#homeUrl','https://example.com/home2');evaluate('sonectSettings.flush()')
             check(saved()['startupUrl']=='https://example.com/start' and saved()['newTabMode']=='blank' and saved()['homeUrl']=='https://example.com/home2','Startup/New Tab/Home save independently')
-            section('search');change('#searchEngine','google');evaluate('souluSettings.flush()')
+            section('search');change('#searchEngine','google');evaluate('sonectSettings.flush()')
             check(saved()['searchEngine']=='google','Select saves without global confirmation')
-            section('privacy');change('#permissions-camera','1');evaluate('souluSettings.flush()')
+            section('privacy');change('#permissions-camera','1');evaluate('sonectSettings.flush()')
             check(json.loads((profile/'soulu-site-rules.json').read_text())['defaults']['camera']==1,'Permission persists to canonical store')
-            section('reading');change('#reader-theme','dark');evaluate('souluSettings.flush()')
+            section('reading');change('#reader-theme','dark');evaluate('sonectSettings.flush()')
             check(json.loads((profile/'soulu-reader.json').read_text())['theme']=='dark','Reader persists to independent store')
             rulesFile=profile/'soulu-site-rules.json';backup=profile/'rules.backup';rulesFile.rename(backup);rulesFile.mkdir()
-            section('privacy');change('#permissions-microphone','2');evaluate('souluSettings.flush()')
-            check(evaluate("document.querySelector('#dataMessage').textContent.length>0 && souluSettings.current.rules.defaults.microphone===1"),'Writer failure reports error and restores actual persisted controls')
+            section('privacy');change('#permissions-microphone','2');evaluate('sonectSettings.flush()')
+            check(evaluate("document.querySelector('#dataMessage').textContent.length>0 && sonectSettings.current.rules.defaults.microphone===1"),'Writer failure reports error and restores actual persisted controls')
             rulesFile.rmdir();backup.rename(rulesFile)
-            change('#permissions-microphone','2');evaluate('souluSettings.flush()')
+            change('#permissions-microphone','2');evaluate('sonectSettings.flush()')
             check(json.loads(rulesFile.read_text())['defaults']['microphone']==2,'Recovery permits subsequent immediate save')
-            section('vpn');beforeVpn=json.loads((data/'settings.json').read_text())['vpn'];change('#vpn-profile-key','unsupported://invalid');click('#vpn-profile-save');time.sleep(.2);evaluate('souluSettings.flush()')
+            section('vpn');beforeVpn=json.loads((data/'settings.json').read_text())['vpn'];change('#vpn-profile-key','unsupported://invalid');click('#vpn-profile-save');time.sleep(.2);evaluate('sonectSettings.flush()')
             check(json.loads((data/'settings.json').read_text())['vpn']==beforeVpn,'Invalid VPN key does not overwrite global configuration')
             if os.environ.get('GITHUB_ACTIONS')=='true':
                 def proxy_snapshot():
@@ -145,15 +145,15 @@ def main():
                     return result
                 proxy_before=proxy_snapshot()
                 valid='vless://11111111-1111-4111-8111-111111111111@vpn-fixture.invalid:443?encryption=none&security=tls&type=xhttp&path=%2Ffixture&host=vpn-fixture.invalid&sni=vpn-fixture.invalid#Settings%20fixture'
-                change('#vpn-profile-key',valid);click('#vpn-profile-save');wait(lambda:evaluate('souluSettings.persisted.vpn.link')==valid);evaluate('souluSettings.flush()')
+                change('#vpn-profile-key',valid);click('#vpn-profile-save');wait(lambda:evaluate('sonectSettings.persisted.vpn.link')==valid);evaluate('sonectSettings.flush()')
                 vpn_saved=json.loads((data/'settings.json').read_text())['vpn']
                 check(vpn_saved['link']==valid and vpn_saved['lastProfileId'],'Valid VPN key saves immediately through the canonical helper')
                 check(proxy_snapshot()==proxy_before and not evaluate("window.vpn.send('status')").get('connected',False),'Saving VPN does not connect or alter Windows proxy')
-            active=shellcall('getState')['activeTabId'];evaluate('souluSettingsRequestClose()');wait(lambda:not shellcall('getState')['settingsOverlayOpen'])
+            active=shellcall('getState')['activeTabId'];evaluate('sonectSettingsRequestClose()');wait(lambda:not shellcall('getState')['settingsOverlayOpen'])
             check(shellcall('getState')['activeTabId']==active,'Close requires no dirty dialog and preserves active tab')
             stop();start()
-            check(evaluate("souluSettings.current.settings.theme==='light' && souluSettings.current.settings.searchEngine==='google' && souluSettings.current.reader.theme==='dark'"),'Settings and reader survive real browser restart')
-            section('general');change('#language','en');evaluate('souluSettings.flush()')
+            check(evaluate("sonectSettings.current.settings.theme==='light' && sonectSettings.current.settings.searchEngine==='google' && sonectSettings.current.reader.theme==='dark'"),'Settings and reader survive real browser restart')
+            section('general');change('#language','en');evaluate('sonectSettings.flush()')
             change('#settingsSearch','камера');check(evaluate("document.querySelector('.result strong').textContent==='Camera'"),'Search retains bilingual synonyms after persisted language change')
             for scale in [1,1.25,1.5,1.75,2]:
                 s.command(settings,'Emulation.setDeviceMetricsOverride',{'width':max(360,round(1000/scale)),'height':max(400,round(740/scale)),'deviceScaleFactor':scale,'mobile':False})
@@ -162,12 +162,12 @@ def main():
             s.command(settings,'Emulation.clearDeviceMetricsOverride',{})
             a=saved();shellcall('createProfile','Settings B');bId=shellcall('getState')['activeProfileId']
             wait(lambda:not any('/ui/onboarding.html' in t.get('url','') for t in s.targets()))
-            wait(lambda:evaluate("document.body.classList.contains('ready') && souluSettings.persisted?.profile==="+json.dumps(bId)))
-            check(evaluate('souluSettings.current.settings.searchEngine')==legacy['searchEngine'],'Profile B uses its independent legacy template')
-            section('search');change('#searchEngine','duckduckgo');evaluate('souluSettings.flush()')
-            shellcall('switchProfile','personal');wait(lambda:evaluate("souluSettings.persisted?.profile==='personal'"));check(saved()==a,'Profile B edits do not overwrite Profile A')
-            evaluate('souluSettingsRequestClose()');wait(lambda:not shellcall('getState')['settingsOverlayOpen']);shellcall('newIncognito');wait(lambda:shellcall('getState')['incognito']);shellcall('openSettingsWindow');settings=socket('/ui/settings.html')
-            wait(lambda:evaluate("document.body.classList.contains('ready')"));check(evaluate("souluSettings.persisted.profile==='personal'"),'Incognito Settings uses ordinary profile without creating another store')
+            wait(lambda:evaluate("document.body.classList.contains('ready') && sonectSettings.persisted?.profile==="+json.dumps(bId)))
+            check(evaluate('sonectSettings.current.settings.searchEngine')==legacy['searchEngine'],'Profile B uses its independent legacy template')
+            section('search');change('#searchEngine','duckduckgo');evaluate('sonectSettings.flush()')
+            shellcall('switchProfile','personal');wait(lambda:evaluate("sonectSettings.persisted?.profile==='personal'"));check(saved()==a,'Profile B edits do not overwrite Profile A')
+            evaluate('sonectSettingsRequestClose()');wait(lambda:not shellcall('getState')['settingsOverlayOpen']);shellcall('newIncognito');wait(lambda:shellcall('getState')['incognito']);shellcall('openSettingsWindow');settings=socket('/ui/settings.html')
+            wait(lambda:evaluate("document.body.classList.contains('ready')"));check(evaluate("sonectSettings.persisted.profile==='personal'"),'Incognito Settings uses ordinary profile without creating another store')
             stop();output.parent.mkdir(parents=True,exist_ok=True);output.write_text(json.dumps({'passed':True,'checks':checks,'baseline':'legacy settings fixture','visuals':str(evidence)},indent=2,ensure_ascii=False),encoding='utf-8')
         finally:
             if process and process.poll() is None:

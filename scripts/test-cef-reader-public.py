@@ -26,7 +26,7 @@ def wait(fn,timeout=45):
   time.sleep(.2)
  raise AssertionError('Public article timeout')
 with tempfile.TemporaryDirectory(prefix='soulu-reader-public-',ignore_cleanup_errors=True) as root:
- env=dict(os.environ,LOCALAPPDATA=root,SOULU_UI_TEST_PORT=str(s.DEBUG_PORT))
+ env=dict(os.environ,LOCALAPPDATA=root,SONECT_UI_TEST_PORT=str(s.DEBUG_PORT))
  process=subprocess.Popen([sys.argv[1],'--no-proxy-server'],env=env)
  sockets=[]
  try:

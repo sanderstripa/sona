@@ -25,7 +25,7 @@ def system_proxy():
     except FileNotFoundError:pass
     return values
 os.environ['NO_PROXY']='localhost,127.0.0.1,::1'
-os.environ.pop('SOULU_REGRESSION_SKIP_FIRST_RUN',None)
+os.environ.pop('SONECT_REGRESSION_SKIP_FIRST_RUN',None)
 def wait(fn,timeout=30):
     end=time.monotonic()+timeout
     while time.monotonic()<end:
@@ -39,10 +39,10 @@ def check(condition,name):
 def main():
     exe=str(Path(sys.argv[1]).resolve());output=Path(sys.argv[2]) if len(sys.argv)>2 else None
     original_proxy=system_proxy()
-    with tempfile.TemporaryDirectory(prefix='soulu-first-run-',ignore_cleanup_errors=True) as temp:
+    with tempfile.TemporaryDirectory(prefix='sonect-first-run-',ignore_cleanup_errors=True) as temp:
         root=Path(temp);local=root/'local';roaming=root/'roaming';local.mkdir();roaming.mkdir()
-        env=dict(os.environ,LOCALAPPDATA=str(local),APPDATA=str(roaming),SOULU_UI_TEST_PORT=str(s.DEBUG_PORT))
-        profile=local/'Sona Preview'/'User Data'/'Profiles'/'personal'
+        env=dict(os.environ,LOCALAPPDATA=str(local),APPDATA=str(roaming),SONECT_UI_TEST_PORT=str(s.DEBUG_PORT))
+        profile=local/'Sonect'/'User Data'/'Profiles'/'personal'
         process=None;connections=[]
         def socket(fragment):
             target=wait(lambda:next((t for t in s.targets() if fragment in t.get('url','')),None))
@@ -71,7 +71,7 @@ def main():
             shell=start();page=socket('/ui/onboarding.html');wait(lambda:s.evaluate(page,"document.querySelector('main')?.getAttribute('aria-busy')==='false'"))
             check(ui(page)['flow']['status']=='not_started','New normal profile launches first-run')
             check(len(s.evaluate(shell,'browserShell.getState()')['tabs'])==1,'Onboarding uses one native tab')
-            check(s.evaluate(page,"document.querySelector('.brand img').getAttribute('src')==='branding/sona-128.png'"),'Production brand asset used')
+            check(s.evaluate(page,"document.querySelector('.brand img').getAttribute('src')==='branding/sonect-128.png'"),'Production brand asset used')
             check(s.evaluate(page,"performance.getEntriesByType('resource').every(r=>r.name.startsWith('file:'))"),'Onboarding has only local assets')
             s.evaluate(page,"document.querySelector('#title').focus()")
             s.command(page,'Input.dispatchKeyEvent',{'type':'keyDown','key':'Tab','windowsVirtualKeyCode':9})
@@ -166,7 +166,7 @@ def main():
             s.command(page,'Emulation.clearDeviceMetricsOverride')
             s.command(page,'Input.dispatchKeyEvent',{'type':'keyDown','key':'Escape','windowsVirtualKeyCode':27})
             check(flow()['status']=='not_started','Escape does not dismiss flow')
-            if os.environ.get('SOULU_TEST_DEFAULT_APPS')=='1':
+            if os.environ.get('SONECT_TEST_DEFAULT_APPS')=='1':
                 def choices():
                     values=[]
                     for protocol in ['http','https']:
@@ -178,11 +178,11 @@ def main():
                 before=choices();opened=call(page,'default')
                 check(opened['ok'],'Default action opens Windows Default Apps')
                 with winreg.OpenKey(winreg.HKEY_CURRENT_USER,r'Software\RegisteredApplications') as k:
-                    check(winreg.QueryValueEx(k,'Sona Preview')[0]==r'Software\Sona Preview\Capabilities','Sona Preview capabilities are registered with Windows')
-                with winreg.OpenKey(winreg.HKEY_CURRENT_USER,r'Software\Classes\SonaPreview.Url\shell\open\command') as k:
+                    check(winreg.QueryValueEx(k,'Sonect')[0]==r'Software\Sonect\Capabilities','Sonect capabilities are registered with Windows')
+                with winreg.OpenKey(winreg.HKEY_CURRENT_USER,r'Software\Classes\Sonect.Url\shell\open\command') as k:
                     check(winreg.QueryValueEx(k,'')[0]=='"'+exe+'" "%1"','Default browser command uses this executable and URL argument')
                 check(choices()==before,'Default action does not bypass Windows user choice')
-            finish(page);socket('/ui/home.html');check(flow()['status']=='completed','Completion opens ordinary Soulu')
+            finish(page);socket('/ui/home.html');check(flow()['status']=='completed','Completion opens ordinary Sonect')
             check(len(s.evaluate(shell,'browserShell.getState()')['tabs'])==1,'Completion adds no extra tab')
             stop();shell=start();socket('/ui/home.html');check(not any('/ui/onboarding.html' in t.get('url','') for t in s.targets()),'Completed profile has no automatic onboarding on restart')
             state=s.evaluate(shell,"browserShell.createProfile('Second first-run')")
@@ -192,7 +192,7 @@ def main():
             call(page,'progress',{'step':5});s.command(page,'Page.reload')
             wait(lambda:s.evaluate(page,"document.querySelector('#vpnKey')!==null"))
             key='vless://11111111-1111-4111-8111-111111111111@127.0.0.1:443?encryption=none&security=none&type=xhttp&path=%2F#Fixture'
-            parsed=s.evaluate(page,'souluParseVpnKey('+json.dumps(key)+')')
+            parsed=s.evaluate(page,'sonectParseVpnKey('+json.dumps(key)+')')
             saved=call(page,'vpn',parsed);check(saved['ok'],'Valid VLESS key is saved through existing native helper without connecting')
             second_flow=json.loads((profile.parent/second/'soulu-settings.json').read_text())['onboarding']
             check(second_flow['vpnAdded'] and second_flow['vpnId'],'VPN success persists a real native profile ID')
@@ -216,7 +216,7 @@ def main():
             # Simulate an existing install without the new marker, preserving values.
             settings=json.loads((profile/'soulu-settings.json').read_text());settings.pop('onboarding');settings['theme']='dark';settings['startupMode']='continue'
             (profile/'soulu-settings.json').write_text(json.dumps(settings))
-            (profile/'soulu-session.json').write_text(json.dumps({'tabs':['soulu://home','about:blank'],'active':1}))
+            (profile/'sonect-session.json').write_text(json.dumps({'tabs':['soulu://home','about:blank'],'active':1}))
             shell=start();wait(lambda:len(s.evaluate(shell,'browserShell.getState()')['tabs'])==2)
             check(not any('/ui/onboarding.html' in t.get('url','') for t in s.targets()),'Existing profile update restores its session without first-run')
             check(json.loads((profile/'soulu-settings.json').read_text())['theme']=='dark','Migration preserves existing settings')

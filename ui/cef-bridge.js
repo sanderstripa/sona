@@ -7,7 +7,7 @@
   const emit = (name, value) => {
     for (const listener of listeners.get(name) || []) listener(value);
   };
-  window.__souluEmit = emit;
+  window.__sonectEmit = emit;
 
   const subscribe = (name, callback) => {
     if (!listeners.has(name)) listeners.set(name, new Set());
@@ -120,15 +120,15 @@
     getDownloads: () => invoke("browser.downloads.get"),
     setOverview: async value => {
       const epoch=++overviewEpoch;
-      if(value)window.souluNavigation?.cancelOverviewClose?.();
+      if(value)window.sonectNavigation?.cancelOverviewClose?.();
       else {
         await invoke("browser.shell.motion",300);
         if(epoch!==overviewEpoch)return;
-        await window.souluNavigation?.animateOverviewClose?.();
+        await window.sonectNavigation?.animateOverviewClose?.();
       }
       if(epoch!==overviewEpoch)return;
       try{return await invoke("browser.overview",value);}
-      catch(error){if(epoch===overviewEpoch)window.souluNavigation?.cancelOverviewClose?.();throw error;}
+      catch(error){if(epoch===overviewEpoch)window.sonectNavigation?.cancelOverviewClose?.();throw error;}
     },
     onEditBookmark: callback => subscribe("editBookmark",callback),
     setPopover: (value, owner = 'default') => {
