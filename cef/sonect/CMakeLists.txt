@@ -1,5 +1,16 @@
 # Sonect native CEF shell. This directory is copied into cef-project/examples
 # by the Windows workflow, so it intentionally uses cef-project's helpers.
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/VERSION")
+file(READ "${CMAKE_CURRENT_SOURCE_DIR}/VERSION" SONECT_VERSION)
+string(STRIP "${SONECT_VERSION}" SONECT_VERSION)
+if(NOT SONECT_VERSION MATCHES "^(0|[1-9][0-9]*)[.](0|[1-9][0-9]*)[.](0|[1-9][0-9]*)$")
+  message(FATAL_ERROR "Sonect version must use MAJOR.MINOR.PATCH")
+endif()
+set(SONECT_VERSION_MAJOR "${CMAKE_MATCH_1}")
+set(SONECT_VERSION_MINOR "${CMAKE_MATCH_2}")
+set(SONECT_VERSION_PATCH "${CMAKE_MATCH_3}")
+configure_file(app_version.h.in app_version.h @ONLY)
+
 set(SONECT_SRCS
   sonect_menu.h
   sonect_menu.cc
@@ -90,6 +101,8 @@ else()
   add_executable(${EXAMPLE_TARGET} WIN32 ${SONECT_SRCS})
   SET_EXAMPLE_EXECUTABLE_TARGET_PROPERTIES(${EXAMPLE_TARGET})
 endif()
+
+target_include_directories(${EXAMPLE_TARGET} PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
 
 # Local multilingual speech. Pin source and build CPU-only static libraries.
 include(FetchContent)

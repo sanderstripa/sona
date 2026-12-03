@@ -42,10 +42,8 @@ def debug_policy(exe, arguments):
 exe = Path(sys.argv[1]).resolve()
 output = Path(sys.argv[2]).resolve()
 output.parent.mkdir(parents=True, exist_ok=True)
-header = (Path(__file__).resolve().parents[1] / 'cef/sonect/app_version.h').read_text()
-versions = re.findall(r'kSonectVersion\s*=\s*"([^"]+)"', header)
-assert len(versions) == 1
-expected = versions[0]
+version = (Path(__file__).resolve().parents[1] / 'cef/sonect/VERSION').read_text().strip()
+expected = version + ' Preview'
 with socket.socket() as listener:
     listener.bind(('127.0.0.1', 0))
     port = listener.getsockname()[1]

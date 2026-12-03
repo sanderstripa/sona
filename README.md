@@ -108,3 +108,11 @@ Download the Windows x64 installer from [Latest](https://github.com/sanderstripa
 Sonect is under active development.
 
 Some Preview features may change as the project evolves.
+
+## Release versions
+
+[`cef/sonect/VERSION`](cef/sonect/VERSION) defines the Sonect version as
+`MAJOR.MINOR.PATCH`. Increment PATCH for fixes, MINOR for feature releases and
+MAJOR for a new generation. Windows executable properties append a fourth
+component, `.0`. The Preview installer and GitHub release use the same Sonect
+version. CEF, Chromium, Xray and Sudoku each have their own versions.

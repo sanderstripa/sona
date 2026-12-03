@@ -55,8 +55,6 @@ jobs:
     runs-on: windows-2025
     timeout-minutes: 90
     env:
-      BETA_VERSION: 1.156.0.30.85
-      BETA_NUMBER: 85
       # This explicit source marker records the owner's requested 1.0.76 release.
       # Ordinary main pushes continue to build without publishing.
       AUTOMATED_RELEASE: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[release 1.0.76]') }}
@@ -70,6 +68,13 @@ jobs:
         uses: actions/checkout@v4
         with:
           path: browser
+
+      - name: Read the canonical Sonect release version
+        shell: pwsh
+        run: |
+          $version = & ./browser/scripts/get-sonect-version.ps1
+          "SONECT_VERSION=$version" >> $env:GITHUB_ENV
+          "SONECT_PREVIEW_ASSET=Sonect-$version-Preview-x64" >> $env:GITHUB_ENV
 
       - uses: actions/setup-go@v5
         with:
@@ -618,46 +623,59 @@ jobs:
 
       - name: Package and verify Windows x64 CEF preview
         if: github.ref == 'refs/heads/cef-chromium-import' && !inputs.native_only && (github.event_name == 'push' || inputs.publish)
-        env:
-          RELEASE_NAME: Sonect-${{ github.run_number }}-Preview-Release-x64
         shell: pwsh
         working-directory: browser
         run: |
-          $version = & ./scripts/get-sonect-version.ps1
+          $version = $env:SONECT_VERSION
           $out = Join-Path $PWD "artifacts/preview"
           New-Item -ItemType Directory -Force $out | Out-Null
           $files = Get-ChildItem -LiteralPath $env:build_dir |
             Where-Object { $_.Extension -notin @('.lib','.pdb','.exp','.ilk') }
-          $zip = Join-Path $out "${env:RELEASE_NAME}.zip"
+          $zip = Join-Path $out "${env:SONECT_PREVIEW_ASSET}.zip"
           Compress-Archive -LiteralPath $files.FullName -DestinationPath $zip -CompressionLevel Fastest
           $expanded = Join-Path $env:RUNNER_TEMP "sonect-cef-$env:GITHUB_RUN_ID"
           Expand-Archive -LiteralPath $zip -DestinationPath $expanded
           & ./scripts/verify-cef-engine.ps1 -BuildDir $expanded -ReportPath (Join-Path $out 'engine-version.json')
+          $properties = (Get-Item -LiteralPath (Join-Path $expanded 'Sonect.exe')).VersionInfo
+          if ($properties.FileVersion -cne "$version.0" -or $properties.ProductVersion -cne "$version.0") {
+            throw 'Windows executable version differs from the canonical Sonect version'
+          }
           if (!(Test-Path -LiteralPath (Join-Path $expanded 'ui/sonect-home.png'))) {
             throw 'The Sonect home asset is missing from the archive'
           }
-          $setup = Join-Path $out "${env:RELEASE_NAME}.exe"
+          $setup = Join-Path $out "${env:SONECT_PREVIEW_ASSET}.exe"
           $env:CONNECT_INSTALLER_CI_TEST = "1"
           & ./scripts/build-connect-installer.ps1 -PayloadPath $zip -Version $version -OutFile $setup
           $manifest = Get-Content -LiteralPath "$setup.build.json" -Raw | ConvertFrom-Json
-          if ($manifest.payloadSHA256 -ne (Get-FileHash -LiteralPath $zip).Hash.ToLowerInvariant() -or
+          if ($manifest.version -cne $version -or
+              $manifest.payloadSHA256 -ne (Get-FileHash -LiteralPath $zip).Hash.ToLowerInvariant() -or
               $manifest.sha256 -ne (Get-FileHash -LiteralPath $setup).Hash.ToLowerInvariant()) {
             throw 'Installer or payload failed SHA-256 verification'
           }
           $installerHash = (Get-FileHash -LiteralPath $setup -Algorithm SHA256).Hash.ToLowerInvariant()
           "$installerHash *$(Split-Path -Leaf $setup)" |
             Set-Content (Join-Path $out 'SHA256SUMS.txt') -Encoding ascii
+          $engine = Get-Content -LiteralPath (Join-Path $out 'engine-version.json') -Raw | ConvertFrom-Json
           @"
-          Sonect CEF, Windows x64. Номер сборки: $env:GITHUB_RUN_NUMBER. Версия приложения: $version. CEF 156.0.30 / Chromium 156.0.8078.96.
+          Sonect $version Preview для Windows x64.
+          CEF $($engine.cef) / Chromium $($engine.chromium).
           Windows-сборка из ветки cef-chromium-import.
           Исходный коммит: $env:GITHUB_SHA
           "@ | Set-Content (Join-Path $PWD 'artifacts/cef-preview-release.md') -Encoding utf8
+
+      - name: Verify the preview installer version in its native window
+        if: github.ref == 'refs/heads/cef-chromium-import' && !inputs.native_only && (github.event_name == 'push' || inputs.publish)
+        shell: pwsh
+        working-directory: browser
+        run: |
+          python scripts/test-installer-version-ui.py "artifacts/preview/${env:SONECT_PREVIEW_ASSET}.exe" artifacts/preview/installer-version-ui.json
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Upload CEF packaging and verification artifacts
         if: github.ref == 'refs/heads/cef-chromium-import' && !inputs.native_only && (github.event_name == 'push' || inputs.publish)
         uses: actions/upload-artifact@v4
         with:
-          name: Sonect-${{ github.run_number }}-Preview-Release-x64
+          name: ${{ env.SONECT_PREVIEW_ASSET }}
           path: browser/artifacts/preview/
           if-no-files-found: error
 
@@ -665,15 +683,15 @@ jobs:
         if: github.ref == 'refs/heads/cef-chromium-import' && !inputs.native_only && (github.event_name == 'push' || inputs.publish)
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: sonect-${{ github.run_number }}
-          name: Sonect-${{ github.run_number }}-Preview-Release-x64
+          tag_name: v${{ env.SONECT_VERSION }}-preview
+          name: Sonect ${{ env.SONECT_VERSION }} Preview
           target_commitish: ${{ github.sha }}
           prerelease: false
           make_latest: true
           fail_on_unmatched_files: true
           body_path: browser/artifacts/cef-preview-release.md
           files: |
-            browser/artifacts/preview/Sonect-${{ github.run_number }}-Preview-Release-x64.exe
+            browser/artifacts/preview/${{ env.SONECT_PREVIEW_ASSET }}.exe
             browser/artifacts/preview/SHA256SUMS.txt
 
       - name: Test toolbar geometry, caption feedback, popup bounds and native drag
@@ -812,7 +830,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           & ./browser/scripts/verify-cef-engine.ps1 -BuildDir $buildDir -ReportPath (Join-Path $buildDir "engine-version.json")
           New-Item -ItemType Directory -Force browser/artifacts | Out-Null
-          $zip = Join-Path $PWD "browser/artifacts/Sonect-Beta-1.0.$env:BETA_NUMBER-x64.zip"
+          $zip = Join-Path $PWD "browser/artifacts/Sonect-Beta-$($env:SONECT_VERSION)-x64.zip"
           Compress-Archive -Path "$buildDir/*" -DestinationPath $zip -Force
           Add-Type -AssemblyName System.Drawing
           $browserIcon=[System.Drawing.Icon]::ExtractAssociatedIcon($exe.FullName)
@@ -835,15 +853,15 @@ jobs:
         shell: pwsh
         run: |
           $buildDir = "${{ steps.package.outputs.build_dir }}"
-          $out = Join-Path $PWD "browser/artifacts/Sonect-Beta-1.0.$env:BETA_NUMBER-x64.exe"
-          $zip = Join-Path $PWD "browser/artifacts/Sonect-Beta-1.0.$env:BETA_NUMBER-x64.zip"
+          $out = Join-Path $PWD "browser/artifacts/Sonect-Beta-$($env:SONECT_VERSION)-x64.exe"
+          $zip = Join-Path $PWD "browser/artifacts/Sonect-Beta-$($env:SONECT_VERSION)-x64.zip"
           & ./browser/installer/build.ps1 -BuildDir $buildDir -OutFile $out -PayloadZip $zip -TestUI
 
       - name: Verify the actual packaged installer version in its native window
         if: ${{ !(inputs.native_only || (github.ref != 'refs/heads/main' && github.ref != 'refs/tags/beta-1.0.76')) }}
         shell: pwsh
         run: |
-          $installer = Join-Path $PWD "browser/artifacts/Sonect-Beta-1.0.$env:BETA_NUMBER-x64.exe"
+          $installer = Join-Path $PWD "browser/artifacts/Sonect-Beta-$($env:SONECT_VERSION)-x64.exe"
           python browser/scripts/test-installer-version-ui.py $installer browser/artifacts/installer-version-ui.json
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
@@ -852,8 +870,8 @@ jobs:
         id: verified
         shell: pwsh
         run: |
-          $zip = Join-Path $PWD "browser/artifacts/Sonect-Beta-1.0.$env:BETA_NUMBER-x64.zip"
-          $out = Join-Path $PWD "browser/artifacts/Sonect-Beta-1.0.$env:BETA_NUMBER-x64.exe"
+          $zip = Join-Path $PWD "browser/artifacts/Sonect-Beta-$($env:SONECT_VERSION)-x64.zip"
+          $out = Join-Path $PWD "browser/artifacts/Sonect-Beta-$($env:SONECT_VERSION)-x64.exe"
           $checkDir = Join-Path $env:RUNNER_TEMP ("sonect-zip-" + $env:GITHUB_RUN_ID)
           Expand-Archive -LiteralPath $zip -DestinationPath $checkDir
           & ./browser/scripts/verify-cef-engine.ps1 -BuildDir $checkDir -ReportPath browser/artifacts/engine-version.json
@@ -863,7 +881,7 @@ jobs:
           if($manifest.payloadSHA256 -ne (Get-FileHash $zip).Hash.ToLowerInvariant()){throw 'Installer and portable package differ'}
           if($manifest.sha256 -ne (Get-FileHash $out).Hash.ToLowerInvariant()){throw 'Installer checksum mismatch'}
           $version = Get-Content browser/artifacts/engine-version.json -Raw | ConvertFrom-Json
-          "Sonect Beta 1.0.$env:BETA_NUMBER. Verified CEF $($version.cef) / Chromium $($version.chromium). Source: $env:GITHUB_SHA. Build: $env:GITHUB_RUN_ID." | Set-Content browser/artifacts/release-notes.md -Encoding utf8
+          "Sonect Beta $($env:SONECT_VERSION). Verified CEF $($version.cef) / Chromium $($version.chromium). Source: $env:GITHUB_SHA. Build: $env:GITHUB_RUN_ID." | Set-Content browser/artifacts/release-notes.md -Encoding utf8
           'This hotfix checks the real Bitwarden popup position, size and outside dismissal after Store installation and onboarding. General extension workers, autofill, persistence and profile-isolation suites are deferred to the owner for manual checks. Signing into a real Bitwarden vault is not verified.' | Add-Content browser/artifacts/release-notes.md -Encoding utf8
           Get-Content browser/RELEASE_NOTES.md | Add-Content browser/artifacts/release-notes.md -Encoding utf8
           "passed=true" >> $env:GITHUB_OUTPUT
@@ -1038,10 +1056,10 @@ jobs:
         if: ${{ !(inputs.native_only || (github.ref != 'refs/heads/main' && github.ref != 'refs/tags/beta-1.0.76')) && (always() && steps.verified.outputs.passed == 'true') }}
         uses: actions/upload-artifact@v4
         with:
-          name: Sonect-Beta-1.0.${{ env.BETA_NUMBER }}-x64
+          name: Sonect-Beta-${{ env.SONECT_VERSION }}-x64
           path: |
-            browser/artifacts/Sonect-Beta-1.0.${{ env.BETA_NUMBER }}-x64.zip
-            browser/artifacts/Sonect-Beta-1.0.${{ env.BETA_NUMBER }}-x64.exe
+            browser/artifacts/Sonect-Beta-${{ env.SONECT_VERSION }}-x64.zip
+            browser/artifacts/Sonect-Beta-${{ env.SONECT_VERSION }}-x64.exe
             browser/artifacts/engine-version.json
           if-no-files-found: error
 
@@ -1159,11 +1177,11 @@ jobs:
         if: ${{ !(inputs.native_only || (github.ref != 'refs/heads/main' && github.ref != 'refs/tags/beta-1.0.76')) && (success() && (github.ref == 'refs/tags/beta-1.0.76' || (github.ref == 'refs/heads/main' && (inputs.publish || env.AUTOMATED_RELEASE == 'true'))) && steps.verified.outputs.passed == 'true') }}
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: beta-1.0.${{ env.BETA_NUMBER }}
-          name: Sonect Beta 1.0.${{ env.BETA_NUMBER }}
+          tag_name: beta-${{ env.SONECT_VERSION }}
+          name: Sonect Beta ${{ env.SONECT_VERSION }}
           target_commitish: ${{ github.sha }}
           prerelease: false
           body_path: browser/artifacts/release-notes.md
           files: |
-            browser/artifacts/Sonect-Beta-1.0.${{ env.BETA_NUMBER }}-x64.exe
-            browser/artifacts/Sonect-Beta-1.0.${{ env.BETA_NUMBER }}-x64.zip
+            browser/artifacts/Sonect-Beta-${{ env.SONECT_VERSION }}-x64.exe
+            browser/artifacts/Sonect-Beta-${{ env.SONECT_VERSION }}-x64.zip

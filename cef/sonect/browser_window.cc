@@ -9,7 +9,7 @@
 #include "examples/sonect/home_system.h"
 #include "examples/sonect/home_weather.h"
 #include "examples/sonect/reader_preferences.h"
-#include "examples/sonect/app_version.h"
+#include "app_version.h"
 #include "examples/sonect/motion.h"
 #include "examples/sonect/page_glass.h"
 #include "examples/sonect/vpn_routing.h"
@@ -2591,8 +2591,8 @@ CefRefPtr<CefDictionaryValue> BrowserWindow::State() const {
   }
   state->SetList("profiles", profiles);
   auto update = CefDictionaryValue::Create();
-  update->SetString("sonect", kSonectVersion);
-  update->SetString("recommended", kSonectVersion);
+  update->SetString("sonect", SONECT_VERSION_STRING);
+  update->SetString("recommended", SONECT_VERSION_STRING);
   update->SetString("cef", EngineVersion(0, 3));
   update->SetString("chromium", EngineVersion(4, 4));
   update->SetBool("available", false);
@@ -3215,8 +3215,8 @@ void BrowserWindow::HandleBridge(const std::string& request,
   }
   else if (action == "browser.update.check") {
     auto update = CefDictionaryValue::Create();
-    update->SetString("sonect", kSonectVersion);
-    update->SetString("recommended", kSonectVersion);
+    update->SetString("sonect", SONECT_VERSION_STRING);
+    update->SetString("recommended", SONECT_VERSION_STRING);
     update->SetString("cef", EngineVersion(0, 3));
     update->SetString("chromium", EngineVersion(4, 4));
     update->SetBool("available", false);

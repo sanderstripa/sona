@@ -33,6 +33,7 @@ for old, new in [
     ('Quit CONNECT from its tray menu before uninstalling.', 'Close all Sonect windows before uninstalling.'),
     ('Ваши соединения и настройки сохранятся.', 'Ваши профили, история и закладки сохранятся.'),
     ('Your connections and settings will be kept.', 'Your profiles, history and bookmarks will be kept.'),
+    ('${t.version} ${config.version}', '${t.version} ${config.version} Preview'),
 ]:
     text = text.replace(old, new)
 setup.write_text(text, encoding='utf-8')
@@ -55,6 +56,3 @@ for label, glyph, view, path in [
         raise ValueError(f'Missing installer control: {label}')
     source = source.replace(before, f'aria-label="{label}"><svg viewBox="{view}" aria-hidden="true"><path d="{path}"/></svg></button>')
 index.write_text(source, encoding='utf-8')
-build = core / 'build.ps1'
-source = build.read_text(encoding='utf-8').replace(r'\d+\.\d+\.\d+([+-]', r'\d+\.\d+\.\d+(\.\d+\.\d+)?([+-]')
-build.write_text(source, encoding='utf-8')

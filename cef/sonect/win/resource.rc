@@ -1,12 +1,13 @@
 #include "../resource.h"
+#include "app_version.h"
 #define SONECT_ICON_REVISION 44
 IDI_SONECT ICON "../assets/ui/sonect-icon.ico"
 
 #include <winver.h>
 
 1 VERSIONINFO
-FILEVERSION 1,156,30,85
-PRODUCTVERSION 1,156,30,85
+FILEVERSION SONECT_WINDOWS_VERSION
+PRODUCTVERSION SONECT_WINDOWS_VERSION
 FILEFLAGSMASK VS_FFI_FILEFLAGSMASK
 FILEFLAGS 0
 FILEOS VOS_NT_WINDOWS32
@@ -18,11 +19,11 @@ BEGIN
     BLOCK "040904B0"
     BEGIN
       VALUE "FileDescription", "Sonect browser (CEF + Chromium)"
-      VALUE "FileVersion", "1.156.0.30.85"
+      VALUE "FileVersion", SONECT_WINDOWS_VERSION_STRING
       VALUE "InternalName", "Sonect"
       VALUE "OriginalFilename", "Sonect.exe"
       VALUE "ProductName", "Sonect"
-      VALUE "ProductVersion", "1.156.0.30.85"
+      VALUE "ProductVersion", SONECT_WINDOWS_VERSION_STRING
     END
   END
   BLOCK "VarFileInfo"
