@@ -103,7 +103,7 @@ def main():
                 check(evaluate("document.querySelector('.nav-item.active').dataset.section==="+json.dumps(name)),'Section navigation: '+name)
             version=(Path(__file__).resolve().parents[1]/'cef/sonect/VERSION').read_text().strip()
             versions=evaluate("[...document.querySelectorAll('.version-grid > div')].map(cell=>[cell.querySelector('span').textContent,cell.querySelector('strong').textContent])")
-            engine=s.evaluate(shell,'browserShell.getState().update')
+            engine=s.evaluate(shell,'browserShell.getState().then(state=>state.update)')
             check(versions==[['Sonect',version+' Preview'],['CEF',engine['cef']],['Chromium',engine['chromium']]],'About shows the Sonect release and independent loaded engine versions')
             section('');check(evaluate("document.querySelector('aside').hidden"),'Home hides section navigation')
             for query in ['камера','микрофон','новая вкладка','домашняя','пароль','Reader','закладки','загрузки','CEF']:
