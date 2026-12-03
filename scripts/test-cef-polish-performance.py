@@ -62,9 +62,24 @@ with tempfile.TemporaryDirectory(prefix='sonect-polish-',ignore_cleanup_errors=T
   wait(lambda:s.evaluate(shell,"[...document.querySelectorAll('[data-home]')].every(n=>!n.getClientRects().length)"));check(True,'Home button can be hidden through persisted Settings')
   s.evaluate(settings,"document.querySelector('#showHome').click();sonectSettings.flush()")
   wait(lambda:s.evaluate(shell,"document.querySelector('.classic-toolbar [data-home]').getClientRects().length>0"))
-  nav=s.evaluate(settings,"document.querySelector('[data-section=interface]').getBoundingClientRect().toJSON()")
-  s.command(settings,'Input.dispatchMouseEvent',{'type':'mouseMoved','x':nav['x']+15,'y':nav['y']+15});time.sleep(.6)
-  check(s.evaluate(settings,"!document.querySelector('.sonect-type-tooltip').hidden&&![...document.querySelectorAll('[title]')].some(n=>n.title)"),'Settings hover has one custom tooltip and no competing native titles')
+  # Move away first so the mouse event enters the nav control, then wait
+  # for the actual tooltip instead of assuming a fixed hover time.
+  s.command(settings,'Input.dispatchMouseEvent',{'type':'mouseMoved','x':1,'y':1})
+  nav=wait(lambda:s.evaluate(settings,"""(()=>{
+    const button=document.querySelector('#sectionNav [data-section=interface]');
+    if(!button)return null;
+    const rect=button.getBoundingClientRect();
+    const x=rect.left+rect.width/2,y=rect.top+rect.height/2;
+    return button.contains(document.elementFromPoint(x,y))?{x,y}:null;
+  })()"""))
+  s.command(settings,'Input.dispatchMouseEvent',{'type':'mouseMoved',**nav})
+  wait(lambda:s.evaluate(settings,"""(()=>{
+    const button=document.querySelector('#sectionNav [data-section=interface]');
+    const tip=document.querySelector('#sonect-type-tooltip');
+    return !tip.hidden&&tip.textContent===button.dataset.tooltip
+      &&button.getAttribute('aria-describedby')?.split(' ').includes(tip.id);
+  })()"""))
+  check(s.evaluate(settings,"![...document.querySelectorAll('[title]')].some(n=>n.title)"),'Settings hover has one custom tooltip and no competing native titles')
   shot=s.command(settings,'Page.captureScreenshot',{'format':'png'});(out/'settings-tooltip.png').write_bytes(base64.b64decode(shot['data']))
   s.evaluate(settings,'sonectSettingsRequestClose()');wait(lambda:not state()['settingsOverlayOpen'])
   s.evaluate(shell,'browserShell.navigate('+json.dumps(origin+'/first')+')');page=connect('/first');wait(lambda:s.evaluate(page,'typeof identity==="number"'))
