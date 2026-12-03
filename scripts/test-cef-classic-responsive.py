@@ -103,7 +103,7 @@ def main():
             check(any(t.get('pinned') for t in state()['tabs']),'Pinned tab returns with its own profile')
             print('Before restart:',json.dumps(state()['tabs'],ensure_ascii=False),flush=True)
             stop()
-            session=Path(root)/'Sonect'/'User Data'/'Profiles'/'personal'/'sonect-session.json'
+            session=Path(root)/'Sonect'/'User Data'/'Profiles'/'personal'/'soulu-session.json'
             print('Saved session:',session.read_text(encoding='utf-8') if session.exists() else '<missing>',flush=True)
             start();print('After restart:',json.dumps(state()['tabs'],ensure_ascii=False),flush=True)
             wait(lambda:any(t.get('pinned') for t in state()['tabs']))

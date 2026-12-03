@@ -13,7 +13,7 @@ func TestBundledCoresSOCKSTunnel(t *testing.T){
   if engine=="xray"{cfg=object{"log":object{"loglevel":"debug"},"inbounds":[]any{object{"listen":"127.0.0.1","port":port,"protocol":"vless","settings":object{"clients":[]any{object{"id":id}},"decryption":"none"}}},"outbounds":[]any{object{"protocol":"freedom","settings":object{"finalRules":[]any{object{"action":"allow","ip":[]string{"127.0.0.1/32"}}}}}}};link=fmt.Sprintf("vless://%s@127.0.0.1:%d?security=none&type=tcp",id,port)
   }else{cfg=object{"mode":"server","transport":"tcp","local_port":port,"key":key,"aead":"none","padding_min":5,"padding_max":15,"ascii":"prefer_entropy","enable_pure_downlink":true,"suspicious_action":"silent","httpmask":object{"disable":true},"rule_urls":[]string{"global"}};raw,_:=json.Marshal(object{"h":"127.0.0.1","p":port,"k":key,"e":"none","hd":true});link="sudoku://"+base64.RawURLEncoding.EncodeToString(raw)}
   if engine=="xray"&&scenario.transport!="tcp"{
-    network:=scenario.transport;stream:=object{"network":network};suffix:="&path=%2Fsoulu&serviceName=sonect"
+    network:=scenario.transport;stream:=object{"network":network};suffix:="&path=%2Fsonect&serviceName=sonect"
     switch network{case "ws":stream["wsSettings"]=object{"path":"/sonect"}
     case "xhttp":stream["xhttpSettings"]=object{"path":"/sonect"};suffix+="&mode=packet-up"
     case "grpc":stream["grpcSettings"]=object{"serviceName":"sonect"}}

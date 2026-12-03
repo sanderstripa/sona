@@ -376,7 +376,7 @@ void BrowserWindow::SaveSession() {
       rows->SetString(index,tab.url);pins->SetBool(index,tab.pinned);
     }
     data->SetList("tabs",rows);data->SetList("pinned",pins);data->SetInt("active",active);
-    WriteJson(ProfileRoot(profile.id)/L"sonect-session.json",AsValue(data));
+    WriteJson(ProfileRoot(profile.id)/L"soulu-session.json",AsValue(data));
   }
 }
 bool BrowserWindow::RestoreSession() {
@@ -385,7 +385,7 @@ bool BrowserWindow::RestoreSession() {
 }
 bool BrowserWindow::RestoreProfileTabs(const std::string& profile_id, bool restore_all,
                                        CefRefPtr<CefRequestContext> context, bool activate) {
-  auto value=ReadJson(ProfileRoot(profile_id)/L"sonect-session.json");
+  auto value=ReadJson(ProfileRoot(profile_id)/L"soulu-session.json");
   if(!value||value->GetType()!=VTYPE_DICTIONARY)return false;
   auto data=value->GetDictionary();auto rows=data->GetList("tabs");auto pins=data->GetList("pinned");
   if(!rows||rows->GetSize()==0)return false;

@@ -94,7 +94,7 @@ def main():
             marks=s.evaluate(settings,'browserShell.getBookmarks()');check(any(r.get('parentId',0)>0 for r in marks) and len(marks)==3,'nested-bookmarks-visible-in-existing-bookmark-backend')
             check(digest(source)==before,'native-import-does-not-change-source-or-create-sidecars')
             existing_tab = url + '?already-in-target'
-            session_file = destination / 'sonect-session.json'
+            session_file = destination / 'soulu-session.json'
             session_file.write_text(json.dumps({'tabs': [existing_tab], 'pinned': [True], 'active': 0}),
                                     encoding='utf-8')
             target_result = call('run', dict(payload, target=other))

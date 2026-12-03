@@ -3417,7 +3417,7 @@ void BrowserWindow::HandleBridge(const std::string& request,
       if(kind=="get")return Reply(callback,Wrap(rows));
       callback->Failure(403,"Reading list requires a regular window");return;
     }
-    const auto file=ProfileRoot(profile)/L"sonect-reading-list.json";
+    const auto file=ProfileRoot(profile)/L"sona-reading-list.json";
     if(auto saved=ReadJson(file);saved&&saved->GetType()==VTYPE_LIST)rows=saved->GetList()->Copy();
     else if(std::filesystem::exists(file)){callback->Failure(500,"Could not read reading list");return;}
     if(kind=="get")return Reply(callback,Wrap(rows));

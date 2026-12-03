@@ -216,7 +216,7 @@ def main():
             # Simulate an existing install without the new marker, preserving values.
             settings=json.loads((profile/'soulu-settings.json').read_text());settings.pop('onboarding');settings['theme']='dark';settings['startupMode']='continue'
             (profile/'soulu-settings.json').write_text(json.dumps(settings))
-            (profile/'sonect-session.json').write_text(json.dumps({'tabs':['soulu://home','about:blank'],'active':1}))
+            (profile/'soulu-session.json').write_text(json.dumps({'tabs':['soulu://home','about:blank'],'active':1}))
             shell=start();wait(lambda:len(s.evaluate(shell,'browserShell.getState()')['tabs'])==2)
             check(not any('/ui/onboarding.html' in t.get('url','') for t in s.targets()),'Existing profile update restores its session without first-run')
             check(json.loads((profile/'soulu-settings.json').read_text())['theme']=='dark','Migration preserves existing settings')

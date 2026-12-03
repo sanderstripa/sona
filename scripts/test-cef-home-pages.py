@@ -226,7 +226,7 @@ def main():
             call('newTab');call('navigate',origin+'/second');wait(lambda:current_url()==origin+'/second')
             normal=state()['tabs'];call('setSettings',{'startupMode':'continue'})
             call('newIncognito');wait(lambda:state()['incognito']);call('navigate',origin+'/private-session')
-            stop();saved=json.loads((profile/'sonect-session.json').read_text(encoding='utf-8'))
+            stop();saved=json.loads((profile/'soulu-session.json').read_text(encoding='utf-8'))
             check(saved['tabs']==[origin+'/first',origin+'/second'],'Saved session order excludes incognito')
             start();wait(lambda:len(state()['tabs'])==2)
             check([t['url'] for t in state()['tabs']]==saved['tabs'] and current_url()==origin+'/second','Startup restores ordered session without an extra home tab')
